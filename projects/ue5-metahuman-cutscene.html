@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MetaHuman Cutscene: Sequencer, AI Mocap &amp; Mesh Masking — Projects — Dario Romano</title>
+
+  <!-- Preload local Allo Variable font (fully rounded) -->
+  <link rel="preload" href="../fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Load Raleway (Bold 700-900 upright & italic) for all headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet">
+
+  <!-- Shared Portfolio Stylesheet -->
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="personal-site noisy">
+
+  <!-- Entry page: no top notch; navigation lives in the sticky left sidebar -->
+  <main>
+    <article class="journal-post">
+
+      <!-- ==================================================================
+           LEFT SIDEBAR: "Back to projects" + Auto-populated Interactive ToC
+           ================================================================== -->
+      <aside class="post-sidebar">
+        <div class="post-sidebar-inner">
+          <nav class="post-breadcrumbs" aria-label="Breadcrumb">
+            <a href="../projects.html">← Back to projects</a>
+          </nav>
+
+          <details class="post-outline" open>
+            <summary>On this page</summary>
+            <!-- Auto-populated by script.js from .post-body h2 & h3 headings -->
+            <nav class="post-contents" aria-label="Project sections"></nav>
+          </details>
+        </div>
+      </aside>
+
+      <!-- ==================================================================
+           PROJECT HEADER
+           ================================================================== -->
+      <header class="post-header">
+        <p class="section-label">
+          <time datetime="2026-05-25">2026</time> • Real-Time Cinematics &amp; Virtual Humans • Politecnico di Torino
+        </p>
+        <h1 class="post-title">
+          MetaHuman Cutscene: Sequencer, AI Mocap &amp; Mesh Masking
+        </h1>
+        <p class="post-lede">
+          A comedic real-time Unreal Engine 5.7 cinematic starring 3D-scanned MetaHuman digital twins, built with a multi-camera Sequencer hierarchy, Cartwheel AI body motion capture, additive animation cleanup, and custom body mesh masking.
+        </p>
+
+        <div class="personal-socials" style="margin-top: 0; margin-bottom: 28px;">
+          <a class="journal-link" href="../journals/ue5-metahuman-cutscene-devlog.html">Read Technical Deep Dive <span>↗</span></a>
+          <a class="journal-link" href="ue5-alpine-environment.html">View House Environment <span>↗</span></a>
+        </div>
+
+        <figure class="post-screenshot">
+          <video src="../assets/ue5-cutscene/cutscene_v2.webm" poster="../assets/ue5-cutscene/cutscene_cam3_dario.png" autoplay muted loop controls playsinline preload="metadata"></video>
+          <figcaption>Final V2 rendered MetaHuman cutscene in Unreal Engine 5.7 (unmute for the dialogue).</figcaption>
+        </figure>
+      </header>
+
+      <!-- ==================================================================
+           PROJECT BODY
+           ================================================================== -->
+      <div class="post-body">
+
+        <!-- 1. CONCEPT & CREATIVE PIVOT -->
+        <h2 id="concept">Concept &amp; Creative Pivot</h2>
+
+        <div class="split-grid" style="--col-left: 58%; --col-right: 36%;">
+          <div class="split-col">
+            <p>
+              The assignment initially targeted recreating the argument between Gustave and Lune from <em>Clair Obscur: Expedition 33</em>. When manual sculpting in MetaHuman Editor hit the uncanny valley and Blender Alembic hair grooming proved unstable on import, we turned the failure itself into the story.
+            </p>
+            <p>
+              Inspired by production post-mortems, we scanned ourselves via rotating smartphone video + <strong>RealityScan</strong> → <strong>Mesh to MetaHuman</strong> and staged our digital twins around a wooden operating table, arguing over the botched "patient-zero" Gustave MetaHuman inside the rural house from our <a href="ue5-alpine-environment.html">environment project</a>.
+            </p>
+          </div>
+          <div class="split-col">
+            <figure class="post-screenshot">
+              <img src="../assets/ue5-cutscene/cutscene_storyboard.jpg" alt="Hand-drawn storyboard for the MetaHuman post-mortem cutscene">
+              <figcaption>Original shot storyboard for the post-mortem gag.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Attribute</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Engine</code></td>
+                <td>Unreal Engine 5.7 (Sequencer, Movie Render Queue, CineCamera Actors, MetaHuman)</td>
+              </tr>
+              <tr>
+                <td><code>My Roles</code></td>
+                <td>CineCamera &amp; Keyframe Setup, Sequencer Architecture, AI Body Mocap Pipeline, Additive Animation Cleanup, MetaHuman Mesh Masking</td>
+              </tr>
+              <tr>
+                <td><code>Mocap &amp; Scan Stack</code></td>
+                <td>Cartwheel (AI Body Mocap), Live Link Face, RealityScan → Mesh to MetaHuman</td>
+              </tr>
+              <tr>
+                <td><code>Team</code></td>
+                <td>Dario Romano &amp; Federico Colombo (Group 5 — Politecnico di Torino, 2026)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 2. CAMERA SETUP & SEQUENCER -->
+        <h2 id="camera-setup">CineCamera Setup &amp; Keyframe Management</h2>
+        <p>
+          I organized the entire cinematic using a non-destructive <strong>MasterSequence</strong> governing global <strong>Camera Cuts</strong> while isolating each MetaHuman into its own dedicated <strong>SubSequence</strong> (<code>DarioLevelSequence</code>, etc.) so body mocap, facial capture, lighting, and camera keyframes could iterate independently.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Shot #</th>
+                <th>Framing</th>
+                <th>Focal Length</th>
+                <th>Cinematic Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>1</code></td>
+                <td>Exterior Establishing Shot</td>
+                <td><code>200mm</code></td>
+                <td>Compressed telephoto framing introducing the rural house setting</td>
+              </tr>
+              <tr>
+                <td><code>2</code></td>
+                <td>Interior Establishing Shot</td>
+                <td><code>12mm</code></td>
+                <td>Ultra-wide entrance revealing the room lined with framed <em>Expedition 33</em> references</td>
+              </tr>
+              <tr>
+                <td><code>3</code></td>
+                <td>Zenithal MetaHuman Tease</td>
+                <td><code>30mm</code></td>
+                <td>Top-down table reveal treating "Gustave" like a scientific specimen</td>
+              </tr>
+              <tr>
+                <td><code>4</code></td>
+                <td>Shot / Reverse-Shot (Dario &amp; Federico)</td>
+                <td><code>50mm</code></td>
+                <td>Natural dialogue coverage as the two argue over the botched MetaHuman</td>
+              </tr>
+              <tr>
+                <td><code>5</code></td>
+                <td>Close-Up Reveal — Gustave</td>
+                <td><code>85mm</code></td>
+                <td>Portrait lens emphasizing the missing face texture, oversized nose, and blank stare</td>
+              </tr>
+              <tr>
+                <td><code>6</code></td>
+                <td>Final Dolly Confrontation</td>
+                <td><code>30mm</code></td>
+                <td>Smooth camera dolly pushing in on Dario and Federico as they end the debate</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="doc-shots">
+          <img src="../assets/ue5-cutscene/cutscene_cam1_house.png" alt="Shot 1 — 200mm telephoto establishing shot of the house">
+          <img src="../assets/ue5-cutscene/cutscene_cam2_zenith.png" alt="Shot 2 — 30mm zenithal top-down shot over the table">
+        </div>
+        <div class="doc-shots">
+          <img src="../assets/ue5-cutscene/cutscene_cam3_dario.png" alt="Shot 3 — 30mm dialogue shot on Dario's MetaHuman">
+          <img src="../assets/ue5-cutscene/cutscene_cam5_gustave.png" alt="Shot 5 — 85mm close-up on Gustave lying on the table">
+        </div>
+        <p class="doc-caption">Edit cadence across the 5 CineCameras: <code>1 → 2 → 3 → 4 → 5 → 2</code> (all keyed inside <code>MasterSequence</code>).</p>
+
+        <!-- 3. AI BODY MOCAP -->
+        <h2 id="ai-mocap">AI Body Motion Capture (Cartwheel)</h2>
+        <p>
+          To capture full-body acting without an optical mocap volume, I evaluated three monocular AI mocap solutions — <strong>Cartwheel</strong>, <strong>Quickmagic</strong>, and <strong>RADiCAL</strong> — selecting <strong>Cartwheel</strong> for its clean output quality and ability to trim arbitrary 30-second windows instead of locking users to the first 20–30 seconds under credit limits.
+        </p>
+
+        <div class="doc-clips">
+          <figure>
+            <video src="../assets/ue5-cutscene/cutscene_mocap_dario_raw.mp4" autoplay muted loop playsinline preload="metadata"></video>
+            <figcaption>Raw smartphone live-action reference performance (Dario).</figcaption>
+          </figure>
+          <figure>
+            <video src="../assets/ue5-cutscene/cutscene_mocap_dario_mh.mp4" autoplay muted loop playsinline preload="metadata"></video>
+            <figcaption>Cartwheel AI mocap retargeted onto Dario's MetaHuman skeleton.</figcaption>
+          </figure>
+        </div>
+
+        <!-- 4. ADDITIVE TRACKS & MESH MASKING -->
+        <h2 id="additive-masking">Additive Animation Tracks &amp; Mesh Masking</h2>
+        <ul>
+          <li><strong>Additive Animation Tracks:</strong> Raw monocular AI mocap inevitably introduces subtle jitter and spatial drift. Rather than baking destructive edits into the source FBX, I layered <strong>Additive <code>FKControlRig</code> Tracks</strong> on both body and face inside Unreal Sequencer to refine hand and finger poses, correct eye-line rotation, and lock foot anchoring during the zenithal shots.</li>
+          <li><strong>MetaHuman Skin / Mesh Masking:</strong> Fitting external clothing meshes onto custom MetaHumans (<code>BP_MH_Dario_ClothedFix</code>, <code>FedeMetahumanClothed</code>) caused shoulder and torso skin to poke through garments during expressive arm gestures. I masked out covered anatomical regions on the MetaHuman body mesh so underlying skin stays cleanly hidden beneath clothing throughout every frame.</li>
+        </ul>
+
+        <div class="doc-shots doc-shots-natural">
+          <img src="../assets/ue5-cutscene/cutscene_skin_mask_before.png" alt="Shoulder skin clipping through hoodie before mesh masking">
+          <img src="../assets/ue5-cutscene/cutscene_skin_mask_after.png" alt="Masked MetaHuman body mesh hiding covered torso and arm regions">
+        </div>
+        <p class="doc-caption">Before &amp; After — Left: Shoulder geometry poking through the fitted hoodie during mocap gestures. Right: Masked MetaHuman body mesh in Unreal Engine eliminating cloth penetration.</p>
+
+        <p class="doc-note">
+          <strong>Want the pipeline architecture?</strong> Read the companion
+          <a href="../journals/ue5-metahuman-cutscene-devlog.html">Technical Deep Dive in the Journal</a>
+          for the full Sequencer hierarchy diagram, AI mocap benchmark table, additive track layering workflow, and MetaHuman mesh masking pipeline.
+        </p>
+
+        <div class="post-end">
+          <a class="journal-link" href="../projects.html">← Back to all projects</a>
+        </div>
+
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <p class="footer-text">© 2026 Dario Romano</p>
+  </footer>
+
+  <script src="../script.js"></script>
+</body>
+</html>

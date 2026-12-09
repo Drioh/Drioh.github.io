@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Engineering The Forbidden Sorcery: Boss AI, Behavior Graphs &amp; Custom Shaders — Journal — Dario Romano</title>
+
+  <!-- Preload local Allo Variable font (fully rounded) -->
+  <link rel="preload" href="../fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Load Raleway (Bold 700-900 upright & italic) for all headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet">
+
+  <!-- Shared Portfolio Stylesheet -->
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="personal-site noisy">
+
+  <!-- Entry page: no top notch; navigation lives in the sticky left sidebar -->
+  <main>
+    <article class="journal-post">
+
+      <!-- ==================================================================
+           LEFT SIDEBAR: "Back to journals" + Auto-populated Interactive ToC
+           ================================================================== -->
+      <aside class="post-sidebar">
+        <div class="post-sidebar-inner">
+          <nav class="post-breadcrumbs" aria-label="Breadcrumb">
+            <a href="../journal.html">← Back to journals</a>
+          </nav>
+
+          <details class="post-outline" open>
+            <summary>On this page</summary>
+            <!-- Auto-populated by script.js from .post-body h2 & h3 headings -->
+            <nav class="post-contents" aria-label="Article sections"></nav>
+          </details>
+        </div>
+      </aside>
+
+      <!-- ==================================================================
+           JOURNAL ENTRY HEADER
+           ================================================================== -->
+      <header class="post-header">
+        <p class="section-label">
+          <time datetime="2025-09-10">September 2025</time> • Technical Deep Dive • Unity 6 / URP
+        </p>
+        <h1 class="post-title">
+          Engineering The Forbidden Sorcery: Boss AI, Behavior Graphs, Custom Shaders &amp; UI
+        </h1>
+        <p class="post-lede">
+          A code-level deep dive into the combat AI, boss attack choreography, URP ShaderGraphs, and UI systems I built for <em>The Forbidden Sorcery</em> in Unity 6 — plus notes on composing paired exploration and combat themes.
+        </p>
+
+        <figure class="post-screenshot">
+          <img src="../assets/forbidden-sorcery/sorcery_shielded_enemies.png" alt="Elemental Rock enemies fighting in Nebelburg with Witch shield active">
+          <figcaption>Elemental Rock enemies coordinated through Unity 6 Behavior Graphs, with an active Witch elemental shield.</figcaption>
+        </figure>
+      </header>
+
+      <!-- ==================================================================
+           JOURNAL ENTRY BODY
+           ================================================================== -->
+      <div class="post-body">
+
+        <!-- 1. CONTEXT -->
+        <h2 id="context">Design Goals &amp; Stack</h2>
+        <p>
+          In <a href="../projects/the-forbidden-sorcery.html"><em>The Forbidden Sorcery</em></a> (Unity <code>6000.0.39f1</code>, URP <code>17.0.3</code>), combat lives or dies on first-person readability. Without a third-person camera behind the player, off-screen attacks feel unfair, stacked enemies turn into visual noise, and magic feedback has to be legible in peripheral vision.
+        </p>
+        <p>
+          To solve that, I combined Unity 6's <strong>Behavior Graph</strong> package for squad-level enemy AI, a custom positional state driver for the final boss <strong>King Randal II</strong>, zero-allocation <strong>PrimeTween</strong> sequences for telegraphed attack timing, custom <strong>URP ShaderGraphs</strong>, and reactive <strong>UI Toolkit / uGUI</strong> elements.
+        </p>
+
+        <!-- 2. ENEMY AI & ATTACKS -->
+        <h2 id="enemy-ai">Coordinated Enemy AI &amp; Attacks</h2>
+
+        <h3>Preventing Dogpiling with Attack Slots</h3>
+        <p>
+          In a first-person melee/spellcasting game, letting three rolling Rock enemies lunge at the exact same frame is frustrating. Rather than adding heavy blackboard message passing, each encounter area uses an <code>AggroZoneTrigger</code> exposing an <code>enemiesCanAttack</code> token checked by a custom Behavior Graph node (<code>CanAttackAction</code>):
+        </p>
+
+        <div class="code-block">
+          <div class="code-label">CanAttackAction.cs</div>
+          <pre><code><span class="syntax-keyword">protected override</span> Status <span class="syntax-function">OnStart</span>()
+{
+    <span class="syntax-keyword">if</span> (AggroZone.Value.enemiesCanAttack)
+    {
+        <span class="syntax-comment">// Claim the zone's attack slot so allies hold back until this lunge ends</span>
+        AggroZone.Value.enemiesCanAttack = <span class="syntax-keyword">false</span>;
+        <span class="syntax-keyword">return</span> Status.Success;
+    }
+    <span class="syntax-keyword">return</span> Status.Failure;
+}</code></pre>
+        </div>
+
+        <p>
+          Once the attacking Rock enemy executes its upward-biased impulse lunge (<code>SphereEnemyAttack1Action</code>), it hands the slot back so the next enemy in the zone can step in:
+        </p>
+
+        <div class="code-block">
+          <div class="code-label">SphereEnemyAttack1Action.cs</div>
+          <pre><code>Vector3 impulse = Vector3.<span class="syntax-function">Normalize</span>(
+    Target.Value.transform.position - Self.Value.transform.position + (Vector3.up * <span class="syntax-number">3.0f</span>)
+) * Value;
+
+Self.Value.<span class="syntax-function">GetComponent</span>&lt;Rigidbody&gt;().<span class="syntax-function">AddForce</span>(impulse, ForceMode.Impulse);
+AggroZone.Value.enemiesCanAttack = <span class="syntax-keyword">true</span>;</code></pre>
+        </div>
+
+        <h3>Support Witch AI &amp; Telegraphed Sky Thunder</h3>
+        <p>
+          The <strong>Witch</strong> archetype shifts fight priority by buffing nearby Rock enemies with elemental shields. To avoid per-frame LINQ allocations, <code>ApplyShieldComponent.cs</code> scans alive allies only once every <code>_framesBetweenUpdate</code> frames using <strong>ZLinq</strong> (<code>AsValueEnumerable()</code>), registers every buffed shield on <code>DestroyShieldsOnDeath</code> so killing the Witch breaks her protection immediately, and gates her cast inside <code>WitchAttackAction</code> so she never wastes a cycle on already-shielded allies.
+        </p>
+        <p>
+          Her offensive spell (<code>ThunderAttack.cs</code>) uses a deterministic <strong>PrimeTween</strong> <code>Sequence</code> to separate telegraph, impact, and damage window cleanly:
+        </p>
+
+        <div class="code-block">
+          <div class="code-label">ThunderAttack.cs</div>
+          <pre><code>Sequence.<span class="syntax-function">Create</span>()
+    .<span class="syntax-function">ChainCallback</span>(() =&gt; charging_inst.<span class="syntax-function">start</span>())
+    .<span class="syntax-function">Chain</span>(Tween.<span class="syntax-function">Scale</span>(sphere.transform, <span class="syntax-number">16f</span>, <span class="syntax-number">0f</span>, <span class="syntax-number">1f</span>, ease: Ease.OutExpo))
+    .<span class="syntax-function">ChainCallback</span>(() =&gt; projectile.<span class="syntax-function">SetActive</span>(<span class="syntax-keyword">true</span>))
+    .<span class="syntax-function">Chain</span>(Tween.<span class="syntax-function">PositionY</span>(projectile.transform, projectile.transform.position.y + <span class="syntax-number">20f</span>, transform.position.y, <span class="syntax-number">0.3f</span>))
+    .<span class="syntax-function">ChainCallback</span>(() =&gt; projectile.<span class="syntax-function">SetActive</span>(<span class="syntax-keyword">false</span>))
+    .<span class="syntax-function">ChainDelay</span>(<span class="syntax-number">0.5f</span>)
+    .<span class="syntax-function">ChainCallback</span>(() =&gt; { hitMesh.<span class="syntax-function">SetActive</span>(<span class="syntax-keyword">true</span>); explosion_inst.<span class="syntax-function">start</span>(); explosionEffect.<span class="syntax-function">Play</span>(); })
+    .<span class="syntax-function">ChainDelay</span>(<span class="syntax-number">0.3f</span>)
+    .<span class="syntax-function">ChainCallback</span>(() =&gt; hitMesh.<span class="syntax-function">SetActive</span>(<span class="syntax-keyword">false</span>))
+    .<span class="syntax-function">ChainDelay</span>(<span class="syntax-number">4f</span>)
+    .<span class="syntax-function">ChainCallback</span>(() =&gt; <span class="syntax-function">Destroy</span>(gameObject));</code></pre>
+        </div>
+
+        <!-- 3. FINAL BOSS AI & ATTACKS -->
+        <h2 id="boss-ai">Final Boss AI — King Randal II</h2>
+
+        <h3>Positional Sector Selection &amp; Phase 2 Escalation</h3>
+        <p>
+          For the final encounter against <strong>King Randal II</strong>, <code>GiantBrain.cs</code> evaluates the angle between the boss's forward vector and the player's position before rolling the next move — punishing players who circle behind his heels with <code>BACK_SWIPE</code> / <code>TURN_AROUND</code> while disallowing back-to-back repeats:
+        </p>
+
+        <div class="diagram-frame">
+          <svg class="post-diagram" viewBox="0 0 640 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="King Randal II angular attack sectors">
+            <rect x="12" y="12" width="616" height="206" rx="10" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+
+            <!-- Center Boss (shifted left & compact for generous label clearance) -->
+            <circle cx="128" cy="115" r="54" fill="none" stroke="#333333" stroke-dasharray="4 4"/>
+            <!-- Rear Sector (120-180 deg behind forward/up: ±60° around straight down) -->
+            <path d="M 128 115 L 81.2 142 A 54 54 0 0 0 174.8 142 Z" fill="rgba(255, 0, 60, 0.18)" stroke="var(--accent)" stroke-width="1.5"/>
+            <!-- Forward Arrow -->
+            <line x1="128" y1="115" x2="128" y2="63" stroke="var(--diagram-line)" stroke-width="2"/>
+            <polygon points="123,66 128,56 133,66" fill="var(--diagram-line)"/>
+            <circle cx="128" cy="115" r="7.5" fill="#eeeeee"/>
+            <text x="128" y="42" text-anchor="middle" fill="#eeeeee" font-size="11.5">Forward (0°)</text>
+            <text x="128" y="194" text-anchor="middle" fill="var(--accent)" font-size="11.5" font-weight="600">120°–180° Rear Cone</text>
+
+            <!-- Right Legend (shifted left to x=236 so all lines fit comfortably inside box) -->
+            <text x="236" y="66" fill="#eeeeee" font-size="14" font-weight="600">Front Pool (0° – 120°)</text>
+            <text x="236" y="88" fill="var(--diagram-muted)" font-size="12">• ROAR → Magic Barrage (+ Shield Swap in P2)</text>
+            <text x="236" y="107" fill="var(--diagram-muted)" font-size="12">• SWIPE → Approach (5s) → SwingLow / PowerStomp</text>
+            <text x="236" y="126" fill="var(--diagram-muted)" font-size="12">• STOMP → Chained Volcanic Craters</text>
+
+            <text x="236" y="162" fill="var(--accent)" font-size="14" font-weight="600">Rear Pool (120° – 180°)</text>
+            <text x="236" y="184" fill="var(--diagram-muted)" font-size="12">• BACK_SWIPE / TURN_AROUND (AttackBehind)</text>
+          </svg>
+          <p class="diagram-caption">Angular move partitioning in <code>GiantBrain.chooseAttack()</code>.</p>
+        </div>
+
+        <div class="code-block">
+          <div class="code-label">GiantBrain.cs</div>
+          <pre><code><span class="syntax-keyword">float</span> angleBetween = Vector3.<span class="syntax-function">Angle</span>(transform.forward, target.position - transform.position);
+
+<span class="syntax-keyword">if</span> (<span class="syntax-number">120f</span> &lt;= angleBetween &amp;&amp; angleBetween &lt;= <span class="syntax-number">180f</span>)
+{
+    <span class="syntax-keyword">do</span> { newValue = moves[Random.<span class="syntax-function">Range</span>(<span class="syntax-number">1</span>, moves.Length)]; }
+    <span class="syntax-keyword">while</span> ((newValue != GiantMoves.BACK_SWIPE &amp;&amp; newValue != GiantMoves.TURN_AROUND) || newValue == chosenAttack);
+}
+<span class="syntax-keyword">else</span>
+{
+    <span class="syntax-keyword">do</span> { newValue = moves[Random.<span class="syntax-function">Range</span>(<span class="syntax-number">1</span>, moves.Length)]; }
+    <span class="syntax-keyword">while</span> (newValue == GiantMoves.BACK_SWIPE || newValue == GiantMoves.TURN_AROUND || newValue == chosenAttack);
+}
+
+chosenAttack = newValue;
+<span class="syntax-function">Attack</span>();</code></pre>
+        </div>
+
+        <p>
+          If <code>SWIPE</code> is selected while Henry is farther than <code>6m</code>, the boss enters an <code>Approaching</code> state with a <code>5s</code> countdown: closing within <code>6m</code> triggers <code>SwingLow</code>, whereas timing out automatically pivots into <code>PowerStomp</code> so the player cannot kite infinitely. Below <code>50% HP</code>, <code>switchToSecondPhase()</code> fires <code>RoarPhase2</code> — rotating King Randal II's elemental shield and tweening his body's <code>_EmissionColor</code> via PrimeTween, while doubling both projectile count and stomp craters (with <code>1.7×</code> crater persistence).
+        </p>
+
+        <h3>The 70% Homing Lock on Magic Projectiles</h3>
+        <p>
+          Pure homing projectiles feel cheap and unfair in first-person since dodging would be impossible. In <code>MagicAttackProjectile.cs</code>, each orb first ascends along a designer-tuned <code>AnimationCurve</code> with randomized vector spread, then tracks the player's position (plus scatter error) only up to <code>70%</code> of its dive duration before freezing on <code>postTargetPos</code>:
+        </p>
+
+        <div class="code-block">
+          <div class="code-label">MagicAttackProjectile.cs</div>
+          <pre><code>Tween.<span class="syntax-function">Custom</span>(<span class="syntax-number">0f</span>, <span class="syntax-number">1f</span>, fallDownTime, onValueChange: t =&gt;
+{
+    <span class="syntax-keyword">if</span> (t &lt;= <span class="syntax-number">0.7f</span>)
+    {
+        <span class="syntax-comment">// Track moving player during the first 70% of descent</span>
+        postTargetPos = targetPos.position + posErr;
+    }
+    <span class="syntax-comment">// Final 30% commits to postTargetPos, giving a crisp dodge window</span>
+    transform.position = Vector3.<span class="syntax-function">Lerp</span>(origin, postTargetPos, t);
+    transform.<span class="syntax-function">LookAt</span>(postTargetPos, transform.up);
+});</code></pre>
+        </div>
+
+        <p>
+          On impact, projectiles toggle their damage hitmesh for <code>0.3s</code> and roll a probability check (<code>ChanceToSpawnHealPrefab</code>) to drop a healing flame pickup right inside the arena. A second variant, <code>MagicAttackTowardsBarrier()</code>, spawns 100 orbs sampling random target coordinates directly from <code>barrierMesh.mesh.vertices</code> for the dramatic approach to the castle, to hint at the fact that King Randal II is trapped by the magic barrier and wants to get free.
+        </p>
+
+        <!-- 4. CUSTOM SHADERS -->
+        <h2 id="custom-shaders">Custom URP Shaders: Ring &amp; Final Barrier</h2>
+
+        <h3>Element-Sensing Ring Shader (RingShader.shadergraph)</h3>
+
+        <div class="split-grid" style="--col-left: 58%; --col-right: 36%;">
+          <div class="split-col">
+            <p>
+              To diegetically tell players when they are within absorption range of an elemental source without cluttering the crosshair, Henry's right-hand ring uses <code>RingShader.shadergraph</code> — blending time-scrolled <code>Gradient Noise</code> across UVs with an exposed <code>_alpha</code> parameter.
+            </p>
+            <p>
+              <code>LightRing.cs</code> raycasts forward each frame; hitting an <code>ElementSource</code> stops any shutdown tween and drives ring particles, point-light intensity, and <code>_alpha</code> together in a <code>0.3s</code> PrimeTween sequence.
+            </p>
+          </div>
+          <div class="split-col">
+            <figure class="post-screenshot">
+              <img src="../assets/forbidden-sorcery/sorcery_ring_shader.png" alt="Ring shader glowing emerald on Henry's hand">
+              <figcaption><code>RingShader</code> active when aiming at a wind source.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="code-block">
+          <div class="code-label">LightRing.cs</div>
+          <pre><code><span class="syntax-keyword">if</span> (Physics.<span class="syntax-function">Raycast</span>(Origin.position, Origin.forward, <span class="syntax-keyword">out</span> RaycastHit hit, MaxDrawDistance, LayerMask)
+    &amp;&amp; hit.collider.<span class="syntax-function">TryGetComponent</span>&lt;ElementSource&gt;(<span class="syntax-keyword">out var</span> source))
+{
+    <span class="syntax-keyword">if</span> (shutDownRing.isAlive) shutDownRing.<span class="syntax-function">Stop</span>();
+    <span class="syntax-keyword">if</span> (!lightUpRing.isAlive &amp;&amp; !ringParticles.isEmitting)
+        lightUpRing = Sequence.<span class="syntax-function">Create</span>()
+            .<span class="syntax-function">ChainCallback</span>(() =&gt; ringParticles.<span class="syntax-function">Play</span>())
+            .<span class="syntax-function">Chain</span>(Tween.<span class="syntax-function">LightIntensity</span>(ringLight, <span class="syntax-number">0.0f</span>, <span class="syntax-number">0.005f</span>, <span class="syntax-number">0.3f</span>))
+            .<span class="syntax-function">Group</span>(Tween.<span class="syntax-function">Custom</span>(<span class="syntax-number">0f</span>, <span class="syntax-number">1f</span>, <span class="syntax-number">0.3f</span>, v =&gt; ringMaterial.material.<span class="syntax-function">SetFloat</span>(<span class="syntax-string">"_alpha"</span>, v)));
+}</code></pre>
+        </div>
+
+        <h3>Final Castle Barrier Shader (Fresnel + Rising UV.y Flame)</h3>
+        <p>
+          The final castle barrier needed to read clearly both up close (as an impassable magical seal) and from across Nebelburg. I built it by combining a grazing-angle <strong>Fresnel</strong> rim term with a bottom-to-top scrolling flame noise pattern whose alpha falls off vertically as a function of <code>UV.y</code>:
+        </p>
+
+        <div class="diagram-frame">
+          <svg class="post-diagram" viewBox="0 0 640 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Final castle barrier Fresnel and UV.y flame shader pipeline">
+            <!-- Top Branch: Fresnel -->
+            <rect x="14" y="20" width="165" height="62" rx="8" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+            <text x="96" y="47" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">Fresnel Effect</text>
+            <text x="96" y="66" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">Grazing-angle rim glow</text>
+
+            <!-- Bottom Branch: Flame + UV.y -->
+            <rect x="14" y="114" width="165" height="70" rx="8" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+            <text x="96" y="143" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">Scrolling Flame</text>
+            <text x="96" y="162" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">UV offset upward (-Time)</text>
+
+            <line x1="179" y1="149" x2="222" y2="149" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <polygon points="222,145 230,149 222,153" fill="var(--diagram-line)"/>
+
+            <rect x="230" y="114" width="165" height="70" rx="8" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+            <text x="312" y="143" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">Vertical Fade</text>
+            <text x="312" y="162" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">Alpha modulated by UV.y</text>
+
+            <!-- Join into Combine -->
+            <path d="M 179 51 L 435 51 L 435 103" fill="none" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <path d="M 395 149 L 435 149 L 435 103" fill="none" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <circle cx="435" cy="103" r="3" fill="var(--diagram-line)"/>
+            <line x1="435" y1="103" x2="458" y2="103" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <polygon points="458,99 466,103 458,107" fill="var(--diagram-line)"/>
+
+            <!-- Output -->
+            <rect x="466" y="65" width="160" height="76" rx="8" fill="var(--diagram-panel)" stroke="var(--accent)" stroke-width="1.5"/>
+            <text x="546" y="96" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">Transparent Output</text>
+            <text x="546" y="116" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">Color + Rim + Flame Alpha</text>
+          </svg>
+          <p class="diagram-caption">Final castle barrier shader blending view-dependent Fresnel rim intensity with a rising <code>UV.y</code>-faded flame layer.</p>
+        </div>
+
+        <!-- 5. UI ARCHITECTURE -->
+        <h2 id="ui-architecture">UI Architecture &amp; Flame Boss Bar</h2>
+        <p>
+          For menus, quest logs, lore parchment overlays, and the elemental slot bar (<code>ElementStackUIManager.cs</code>), I used Unity <strong>UI Toolkit</strong> (<code>UIDocument</code>, <code>.uxml</code>, <code>.uss</code>) to separate layout styling from gameplay data bindings. For the final boss health bar (<code>BindVariableToBossHealthBar.cs</code>), I paired a smooth <code>RectTransform</code> width tween with a custom flame shader uniform (<code>_Percent</code>) so the burning edge visibly recedes as King Randal II takes damage to make him seem weaker as its health depletes while also making the bar more readable while getting lower and the action intensifies:
+        </p>
+
+        <div class="code-block">
+          <div class="code-label">BindVariableToBossHealthBar.cs</div>
+          <pre><code><span class="syntax-keyword">private void</span> <span class="syntax-function">UpdateWidth</span>(<span class="syntax-keyword">float</span> value)
+{
+    Sequence.<span class="syntax-function">Create</span>()
+        .<span class="syntax-function">Chain</span>(Tween.<span class="syntax-function">Custom</span>(
+            startValue: bossHealthBar.sizeDelta,
+            endValue: <span class="syntax-keyword">new</span> <span class="syntax-function">Vector2</span>(value / <span class="syntax-number">100f</span> * <span class="syntax-number">400f</span>, bossHealthBar.sizeDelta.y),
+            duration: <span class="syntax-number">0.5f</span>,
+            onValueChange: newVal =&gt;
+            {
+                bossHealthBar.sizeDelta = newVal;
+                flameEffect.material.<span class="syntax-function">SetFloat</span>(<span class="syntax-string">"_Percent"</span>, <span class="syntax-number">1f</span> - value / <span class="syntax-number">200f</span>);
+            },
+            ease: Ease.OutCubic));
+}</code></pre>
+        </div>
+
+        <!-- 6. COMPOSING THE OST -->
+        <h2 id="music-composition">Composing for Dynamic Combat</h2>
+        <p>
+          On the music side, I composed the original soundtrack — <em>Nebelburg Theme</em>, its higher-intensity <em>Battle Variant</em>, and <em>King Randal II Theme</em>. Writing the exploration and battle versions of Nebelburg in matching tempo, key, and harmonic phrasing ensured that when the audio team hooked the stems into combat state changes, shifts between eerie village exploration and active skirmishes felt seamless rather than abrupt.
+        </p>
+
+        <!-- 7. TAKEAWAYS -->
+        <h2 id="takeaways">Key Takeaways</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>System</th>
+                <th>Engineering Lesson</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>CanAttackAction</code></td>
+                <td>A single shared attack-slot boolean per aggro zone dramatically improves first-person combat fairness with almost zero complexity.</td>
+              </tr>
+              <tr>
+                <td><code>70% Homing Lock</code></td>
+                <td>Cutting projectile tracking before impact preserves pressure while rewarding timed dashes and sidesteps.</td>
+              </tr>
+              <tr>
+                <td><code>Shader + Tween Sync</code></td>
+                <td>Driving ShaderGraph uniforms (<code>_alpha</code>, <code>_Percent</code>, <code>_EmissionColor</code>) alongside lights and particles via PrimeTween turns subtle state changes into unmistakable gameplay tells.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="doc-note">
+          <strong>Play the prototype:</strong> Download <em>The Forbidden Sorcery</em> free on
+          <a href="https://nicklaj.itch.io/the-forbidden-sorcery" target="_blank" rel="noopener">itch.io</a>,
+          or return to the <a href="../projects/the-forbidden-sorcery.html">Project Overview page</a> to watch the trailer and listen to the full OST.
+        </p>
+
+        <div class="post-end">
+          <a class="journal-link" href="../journal.html">← Back to all journals</a>
+        </div>
+
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <p class="footer-text">© 2026 Dario Romano</p>
+  </footer>
+
+  <!-- Mermaid.js CDN for rendering <pre class="mermaid"> graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <!-- Shared Portfolio Script -->
+  <script src="../script.js"></script>
+</body>
+</html>

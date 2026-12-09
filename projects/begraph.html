@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BeGraph — Projects — Dario Romano</title>
+
+  <!-- Preload local Allo Variable font (fully rounded) -->
+  <link rel="preload" href="../fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Load Raleway (Bold 700-900 upright & italic) for all headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet">
+
+  <!-- Shared Portfolio Stylesheet -->
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="personal-site noisy">
+
+  <!-- Entry page: no top notch; navigation lives in the sticky left sidebar -->
+  <main>
+    <article class="journal-post">
+
+      <!-- ==================================================================
+           LEFT SIDEBAR: "Back to projects" + Auto-populated Interactive ToC
+           ================================================================== -->
+      <aside class="post-sidebar">
+        <div class="post-sidebar-inner">
+          <nav class="post-breadcrumbs" aria-label="Breadcrumb">
+            <a href="../projects.html">← Back to projects</a>
+          </nav>
+
+          <details class="post-outline" open>
+            <summary>On this page</summary>
+            <!-- Auto-populated by script.js from .post-body h2 & h3 headings -->
+            <nav class="post-contents" aria-label="Project sections"></nav>
+          </details>
+        </div>
+      </aside>
+
+      <!-- ==================================================================
+           PROJECT HEADER
+           ================================================================== -->
+      <header class="post-header">
+        <p class="section-label">
+          <time datetime="2026-12-01">December 2026</time> • Master's Thesis &amp; Open-Source Plugin • Politecnico di Torino × W4 Games
+        </p>
+        <h1 class="post-title">
+          BeGraph
+        </h1>
+        <p class="post-lede">
+          An open-source, resource-driven visual Behavior Graph engine and editor plugin for <strong>Godot 4</strong>, developed as my Master's Thesis in Cinema &amp; Media Engineering at <strong>Politecnico di Torino</strong> in remote collaboration with <strong>W4 Games</strong>.
+        </p>
+
+        <div class="personal-socials" style="margin-top: 0; margin-bottom: 28px;">
+          <a class="journal-link" href="../journals/begraph-devlog.html">Read Technical Deep Dive <span>↗</span></a>
+          <a class="journal-link" href="https://github.com/Drioh/BeGraph" target="_blank" rel="noopener">GitHub <span>↗</span></a>
+          <a class="journal-link" href="https://store.godotengine.org/asset/dario-romano/begraph/" target="_blank" rel="noopener">Godot Asset Store <span>↗</span></a>
+        </div>
+
+        <figure class="post-screenshot">
+          <video src="../assets/begraph/begraph_demo.webm" poster="../assets/begraph/begraph_hero_banner.png" autoplay muted loop controls playsinline preload="metadata"></video>
+          <figcaption>BeGraph live demo reel across the 2D &amp; 3D validation Gyms — patrolling circuits, raycast sentries, stealth vision cones, Jolt rigid-body physics, aerial drone orbits, and concurrent parallel acrobatics.</figcaption>
+        </figure>
+      </header>
+
+      <!-- ==================================================================
+           PROJECT BODY
+           ================================================================== -->
+      <div class="post-body">
+
+        <!-- 1. OVERVIEW -->
+        <h2 id="overview">Overview &amp; Thesis Context</h2>
+        <p>
+          <strong>BeGraph</strong> (<em>BeGraph: Architectural Implementation of Behavior Graphs in Godot Engine</em>) brings a native, idiomatic <strong>Behavior Graph</strong> workflow to Godot 4. Rather than forcing designers to pollute the SceneTree with dozens of nested AI nodes, BeGraph separates data, authoring UI, and runtime execution: graphs and nodes live as lightweight <code>Resource</code> assets edited inside a dedicated bottom dock, while a single <code>BehaviorAgent</code> node drives execution on any 2D, 3D, or Control hierarchy.
+        </p>
+        <p>
+          Developed under the supervision of <strong>Prof. Marco Mazzaglia</strong> (Politecnico di Torino) and mentored remotely by <strong>Dott. Fabio Alessandrelli</strong> (co-founder of <strong>W4 Games</strong>), the project was shaped by a comparative study of classical Behavior Tree theory, industry post-mortems (<em>Halo 2</em>, <em>Project Zomboid</em>), Unreal Engine's Behavior Tree &amp; StateTree, Unity Behavior, and existing Godot addons such as Beehave and LimboAI.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Attribute</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Engine &amp; Language</code></td>
+                <td>Godot Engine 4.7.2 · 100% Pure GDScript (111 core addon scripts, ~8,700 LoC)</td>
+              </tr>
+              <tr>
+                <td><code>Thesis &amp; Mentorship</code></td>
+                <td>Master's Thesis, Politecnico di Torino · Remote Tutoring with W4 Games (Fabio Alessandrelli)</td>
+              </tr>
+              <tr>
+                <td><code>Node Library</code></td>
+                <td>86 built-in nodes + 30 external sample nodes (<code>Additional Nodes</code>) = 116 ready-to-use nodes</td>
+              </tr>
+              <tr>
+                <td><code>Core Architecture</code></td>
+                <td><code>BehaviorGraph</code> &amp; <code>BehaviorNode</code> (<code>Resource</code>), <code>BehaviorAgent</code> (<code>Node</code>), Reactive <code>BlackboardVariable</code></td>
+              </tr>
+              <tr>
+                <td><code>Debugging</code></td>
+                <td>Delta-streamed Editor Debugger Tab + Same-Process In-Game Overlay (<kbd>F3</kbd>) + Breakpoint &amp; Mute</td>
+              </tr>
+              <tr>
+                <td><code>Validation &amp; License</code></td>
+                <td>10 interactive stations across Gym 2D &amp; Gym 3D · Open Source under MIT License</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 2. WHY BEHAVIOR GRAPHS -->
+        <h2 id="why-behavior-graphs">Why Behavior Graphs Over Classic Trees?</h2>
+        <p>
+          Traditional Behavior Trees enforce a strict directed acyclic tree: every node has exactly one parent and one root. In real gameplay AI, that constraint often leads to duplicated subtrees whenever multiple perception paths or external events trigger the same closing sequence.
+        </p>
+        <p>
+          BeGraph preserves the reactive tick semantics of Behavior Trees (<code>SUCCESS</code>, <code>FAILURE</code>, <code>RUNNING</code>, plus <code>ERROR</code>), composites (<code>Sequence</code>, <code>Selector</code>, <code>Parallel</code>), and decorators, while relaxing the topology into an open directed graph. Multiple <code>AccessPointNode</code> and signal-driven <code>EventEntryPoint</code> roots can coexist inside a single asset and merge via <strong>polymorphic convergence</strong> into shared action sequences — eliminating duplication without sacrificing readability.
+        </p>
+
+        <div class="diagram-frame">
+          <pre class="mermaid">
+flowchart LR
+  AP1["AccessPoint<br/>Smart Sentry"] --> Dist["Distance Check"]
+  AP2["AccessPoint<br/>Blind Turret"] --> Prox["Proximity Check"]
+  EVT["EventEntryPoint<br/>Ally Alarm Signal"] -.-> Seq
+
+  Dist -->|"distance &lt; range"| LoS["Line of Sight<br/>(RayCast)"]
+  LoS -->|"Target visible"| Seq
+  Prox -->|"distance &lt; range"| Seq
+
+  subgraph Seq ["Shared Sequence Frame (Memory: On)"]
+    direction LR
+    S1["Set Alert Color"] --> S2["Play Alert Audio"] --> S3["Spawn Projectile"] --> S4["Wait Cooldown"]
+  end
+
+  style AP1 fill:#1c3d37,stroke:#3fb997,color:#eef2f7
+  style AP2 fill:#1c3d37,stroke:#3fb997,color:#eef2f7
+  style EVT fill:#1c3d37,stroke:#3fb997,stroke-dasharray:5 5,color:#eef2f7
+  style Seq fill:#3b1f27,stroke:#ff003c,color:#eef2f7
+          </pre>
+        </div>
+        <p class="doc-caption">Polymorphic convergence in BeGraph: distinct perception modes and signal-driven entry points reuse a single shared Sequence Frame with zero node duplication.</p>
+
+        <!-- 3. VISUAL EDITOR & WORKFLOW -->
+        <h2 id="visual-editor">Visual Editor &amp; Authoring Workflow</h2>
+        <p>
+          The plugin integrates directly into Godot's bottom panel via a dedicated <code>BehaviorGraphEdit</code> canvas backed by Godot's native <code>UndoRedoManager</code>. Nodes display natural-language instructions whose <code>{variable}</code> tokens automatically expand into native inline <code>EditorProperty</code> widgets — letting designers configure values right inside the graph or through the synchronized <code>NodeInfoPanel</code> side inspector.
+        </p>
+
+        <figure class="post-screenshot">
+          <img src="../assets/begraph/quickstart_first_graph.png" alt="BeGraph bottom editor dock showing a connected behavior graph and toolbar">
+          <figcaption>BeGraph's integrated bottom dock in Godot 4, with custom category styling, natural-language inline editors, and toolbar controls.</figcaption>
+        </figure>
+
+        <h3>Reactive Blackboard &amp; Type-Safe Drag-and-Drop</h3>
+        <div class="split-grid" style="--col-left: 60%; --col-right: 35%;">
+          <div class="split-col">
+            <p>
+              Logic stays completely decoupled from scene hierarchies through a typed <code>Array[BlackboardVariable]</code> attached to every <code>BehaviorGraph</code>. Each entry wraps a key name, an <code>export_variable</code> toggle, and a dynamic Godot <code>Variant</code> value, supporting three scoping patterns out of the box:
+            </p>
+            <ul>
+              <li><strong>Local Variables:</strong> Defined directly inside the graph's Inspector array and cloned per agent at runtime so multiple NPCs never stomp on each other's state.</li>
+              <li><strong>Exported Overrides:</strong> Enabling <em>Export Variable</em> automatically exposes the key inside the <code>BehaviorAgent</code> Inspector, letting level designers customize targets, speeds, or radii per scene instance.</li>
+              <li><strong>Shared External Resources:</strong> Saving a <code>BlackboardVariable</code> as a standalone <code>.tres</code> file and dropping it into multiple graphs creates live shared state across agents (such as a global alarm flag or player reference).</li>
+            </ul>
+            <p>
+              To bind a variable inside the graph, designers simply drag it from the Blackboard onto any inline node property slot. BeGraph validates type compatibility in real time against <code>BG.CONVERSION_DICT</code> — flashing valid drop targets green and incompatible slots red before you release the mouse.
+            </p>
+          </div>
+          <div class="split-col">
+            <figure class="post-screenshot">
+              <img src="../assets/begraph/blackboard_inspector_view.png" alt="BehaviorGraph Blackboard array inside Godot's Inspector showing Self, Target, and Speed variables">
+              <figcaption><code>BlackboardVariable</code> entries configured directly inside Godot's native Inspector.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <figure class="post-screenshot">
+          <img src="../assets/begraph/blackboard_drag_and_drop_feedback.png" alt="Drag-and-drop type validation showing green compatible and red incompatible variable slots">
+          <figcaption>Real-time drag-and-drop type validation: dropping a <code>NodePath</code> Blackboard variable highlights compatible slots in green and incompatible fields in red.</figcaption>
+        </figure>
+
+        <h3>Synchronized NodeInfoPanel</h3>
+        <div class="split-grid" style="--col-left: 41%; --col-right: 54%;">
+          <div class="split-col">
+            <figure class="post-screenshot">
+              <img src="../assets/begraph/node_info_panel.png" alt="NodeInfoPanel showing extended documentation, I/O flags, properties, and Inspect Node Code button">
+              <figcaption><code>NodeInfoPanel</code> synced to the currently selected <code>Move</code> node.</figcaption>
+            </figure>
+          </div>
+          <div class="split-col">
+            <p>
+              Selecting any node in <code>BehaviorGraphEdit</code> updates the docked <strong>NodeInfoPanel</strong> side inspector — giving both designers and programmers a structured breakdown without cluttering the graph canvas:
+            </p>
+            <ul>
+              <li><strong>Extended Documentation:</strong> Displays the node's natural-language instruction, live downstream connections, and optional multi-line <code>DISPLAY_INFO</code> usage notes.</li>
+              <li><strong>Visual I/O &amp; Branch Flags:</strong> Color-coded pills immediately show whether the node accepts <code>INPUT</code>, <code>OUTPUT</code>, or <code>MULTIPLE OUTPUTS</code>, alongside any condition port bindings.</li>
+              <li><strong>Full Editing Parity:</strong> Every property row embeds the exact same <code>BehaviorGraphNodeVariableEditor</code> used inside the graph — including Blackboard drag-and-drop binding and unlink toggles.</li>
+              <li><strong>One-Click Source Access:</strong> Clicking <strong>Inspect Node Code</strong> jumps straight to the node's <code>.gd</code> script in Godot's Script Editor.</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>Inline Decorators, Sequence Frames &amp; Modular Subgraphs</h3>
+        <div class="split-grid" style="--col-left: 56%; --col-right: 38%;">
+          <div class="split-col">
+            <ul>
+              <li><strong>Built-in Decorator Tree:</strong> Attach <em>Inverter</em>, <em>Force</em>, <em>Repeater</em>, <em>Time Limiter</em>, <em>Cooldown</em>, <em>Delay</em>, or <em>Condition</em> decorators directly to any compatible node via its titlebar star icon — keeping the canvas free of wrapper boxes.</li>
+              <li><strong>Executable Sequence Frames:</strong> Visual grouping frames double as ordered <code>Sequence</code> composites (with optional <strong>Memory</strong>) when toggling their topbar checkbox, computing execution order deterministically from internal links and spatial layout.</li>
+              <li><strong>Subgraphs &amp; Embedding:</strong> Reuse behaviors either statically via <em>Embed Graph</em> (auto-wrapped in a frame with deduplicated IDs) or dynamically via <code>Run Subgraph</code> with instance caching, recursion depth guards (<code>MAX_DEPTH = 16</code>), and two-way Blackboard sharing.</li>
+            </ul>
+          </div>
+          <div class="split-col">
+            <figure class="post-screenshot">
+              <img src="../assets/begraph/decorator_tree_expanded.png" alt="Expanded inline Decorator Tree inside a BeGraph node">
+              <figcaption>Inline Decorator Tree toggled directly inside a node.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <figure class="post-screenshot">
+          <img src="../assets/begraph/frame_grouping.png" alt="Executable Sequence Frame with Memory enabled grouping six nodes">
+          <figcaption>An executable <code>BehaviorFrame</code> with <code>Sequence</code> and <code>Memory</code> enabled, driving a multi-step Relentless Chaser cycle without extra composite wiring.</figcaption>
+        </figure>
+
+        <h3>Zero-Touch Extensibility &amp; Recursive Node Discovery</h3>
+        <p>
+          BeGraph is built to grow with any studio's gameplay codebase without ever touching files inside <code>res://addons/BeGraph/</code>. Right-clicking the canvas (or dragging from an output port onto empty space) opens a searchable creation menu populated recursively from both built-in folders and any custom project directories registered in <code>ProjectSettings</code>.
+        </p>
+
+        <figure class="post-screenshot">
+          <img src="../assets/begraph/node_creation_popup_submenus.png" alt="Recursive folder-scanned node creation popup menu with custom categories and tooltips">
+          <figcaption>Searchable right-click node picker recursively scanning built-in nodes alongside external project folders (<code>Additional Nodes</code>) with live category icons and tooltips.</figcaption>
+        </figure>
+
+        <div class="split-grid" style="--col-left: 44%; --col-right: 52%;">
+          <div class="split-col">
+            <p>
+              Two dedicated entries under <strong>Project Settings → Be Graph</strong> keep custom libraries completely update-safe:
+            </p>
+            <ul>
+              <li><strong>Custom Node Paths:</strong> Adding folders via <code>custom_nodes_paths</code> (such as the bundled <code>res://Additional Nodes/</code> library) automatically mounts each folder as its own top-level submenu tree.</li>
+              <li><strong>Custom Categories &amp; Colors:</strong> Declaring new category names in <code>custom_categories</code> generates editable background and selection-border color pickers under <em>Be Graph → Colors</em>, letting teams color-code combat, stealth, or audio nodes visually.</li>
+            </ul>
+          </div>
+          <div class="split-col">
+            <figure class="post-screenshot">
+              <img src="../assets/begraph/project_settings_custom_categories.png" alt="BeGraph custom categories, node scanning paths, and runtime overlay toggle inside Godot ProjectSettings">
+              <figcaption>Native <code>ProjectSettings</code> integration for custom categories, external node paths, and the <kbd>F3</kbd> debug overlay.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <!-- 4. LIVE DEBUGGING -->
+        <h2 id="live-debugging">Live Telemetry &amp; Dual-Mode Debugging</h2>
+        <p>
+          Debugging reactive AI shouldn't require console-print archaeology. BeGraph ships with two read-only live graph viewers powered by the same <code>BehaviorGraphDebugGraph</code> widget — plus per-node <strong>Breakpoint</strong> (<code>B</code>) and <strong>Mute</strong> (<code>M</code>) toggles directly on every node titlebar:
+        </p>
+        <ul>
+          <li><strong>Godot Editor Debugger Tab:</strong> An auto-registered <code>BehaviorGraphDebugBridge</code> autoload streams graph structure once and sends lightweight delta updates over <code>EngineDebugger.send_message()</code>, illuminating active branches with fading green (<code>SUCCESS</code>), yellow (<code>RUNNING</code>), and red (<code>FAILURE</code>) slot gradients alongside live Blackboard values.</li>
+          <li><strong>In-Game Runtime Overlay (<kbd>F3</kbd>):</strong> For zero-latency same-process inspection (even outside the editor debugger), pressing <kbd>F3</kbd> toggles an interactive, pannable/zoomable graph overlay directly on top of the running game.</li>
+        </ul>
+
+        <div class="doc-shots doc-shots-natural">
+          <img src="../assets/begraph/debugger_editor_tab.png" alt="Live BeGraph tab inside Godot's built-in Debugger panel">
+          <img src="../assets/begraph/in_game_runtime_overlay.png" alt="Same-process F3 runtime debug overlay with live Blackboard panel inside the running game">
+        </div>
+        <p class="doc-caption">Left: Cross-process BeGraph tab inside Godot's native Debugger panel showing live execution paths. Right: Same-process <kbd>F3</kbd> in-game overlay inspecting the Sentry agent and its Blackboard in real time.</p>
+
+        <!-- 5. INTERACTIVE 2D & 3D GYMS -->
+        <h2 id="validation-gyms">Validation Suite: 2D &amp; 3D Interactive Gyms</h2>
+        <p>
+          To empirically validate multi-access instantiation, polymorphic convergence, Blackboard decoupling, and preemption safety under real physics and navigation workloads, BeGraph ships with two playable test arenas — <strong>Gym 2D</strong> and <strong>Gym 3D</strong> — spanning 10 self-contained stations.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Gym</th>
+                <th>Station</th>
+                <th>Key BeGraph Capabilities Validated</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>2D</code></td>
+                <td>1. Waypoint Patrol</td>
+                <td>4 concurrent actors on one graph (<code>Once</code>, <code>Loop</code>, <code>PingPong</code>, <code>PingPongLoop</code>) converging on a shared completion Sequence Frame.</td>
+              </tr>
+              <tr>
+                <td><code>2D</code></td>
+                <td>2. Sentry &amp; Line-of-Sight</td>
+                <td>Two <code>AccessPoint</code> modes (<code>Smart Sentry</code> with <code>RayCast2D</code> vs. <code>Blind Turret</code>) sharing one alert-and-fire Sequence Frame.</td>
+              </tr>
+              <tr>
+                <td><code>2D</code></td>
+                <td>3. Tag / Chase &amp; Flee</td>
+                <td>3 entry modes (<code>Dynamic Tag</code>, <code>Relentless Chaser</code>, <code>Timid Runner</code>) over <code>NavigationAgent2D</code> with 2s grace-period anti-dithering.</td>
+              </tr>
+              <tr>
+                <td><code>2D</code></td>
+                <td>4. Stealth &amp; Field of View</td>
+                <td>Configurable angular vision cone switching smoothly between <code>ContinuousSpin</code> patrol and <code>TowardsNode</code> target lock.</td>
+              </tr>
+              <tr>
+                <td><code>2D</code></td>
+                <td>5. Ambient Decisions &amp; Tweens</td>
+                <td>Same 3 tween Sequence Frames orchestrated via <code>Random Selector</code>, <code>Sequence (Memory)</code>, and <code>Parallel (ALL)</code>.</td>
+              </tr>
+              <tr>
+                <td><code>3D</code></td>
+                <td>1. Elevation Patrol</td>
+                <td>3D waypoint interpolation across inclined ramps with summit material swap and particle bursts.</td>
+              </tr>
+              <tr>
+                <td><code>3D</code></td>
+                <td>2. Sentry &amp; Spatial Occlusion</td>
+                <td>3D occlusion raycasting driving dynamic spotlight intensity (4.0 lux), spatial audio alerts, and 3D rigid projectiles.</td>
+              </tr>
+              <tr>
+                <td><code>3D</code></td>
+                <td>3. Telekinetic Physics</td>
+                <td>16-step Sequence Frame juggler, concurrent <code>Parallel</code> gravity vortex, and probabilistic <code>Chance</code> roulette driving Jolt <code>RigidBody3D</code> impulses.</td>
+              </tr>
+              <tr>
+                <td><code>3D</code></td>
+                <td>4. Drone Orbit &amp; Standoff</td>
+                <td>Gravity-free aerial <code>Orbit</code> interrupted by volumetric detection into concurrent <code>Rotate Node</code> + 3 m <code>Keep Distance</code>, then resuming orbit.</td>
+              </tr>
+              <tr>
+                <td><code>3D</code></td>
+                <td>5. Acrobat Jump &amp; Squash</td>
+                <td>Side-by-side comparison of sequential vs. <code>Parallel</code> jump + 360° roll (480°/s), both converging on a shared squash-and-stretch landing sequence.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="doc-shots">
+          <img src="../assets/begraph/gym_2d_station_1_patrol.png" alt="Gym 2D Station 1 Waypoint Patrol showing four patrolling actors">
+          <img src="../assets/begraph/gym_2d_station_2_sentry.png" alt="Gym 2D Station 2 Sentry and Line-of-Sight Arena">
+        </div>
+        <div class="doc-shots">
+          <img src="../assets/begraph/gym_3d_station_3_physics.png" alt="Gym 3D Station 3 Telekinetic Physics and Impulse Showcase">
+          <img src="../assets/begraph/gym_3d_station_4_drone.png" alt="Gym 3D Station 4 Drone Orbit and Dynamic Standoff">
+        </div>
+        <p class="doc-caption">Top: Gym 2D Stations 1 &amp; 2 (multi-mode Waypoint Patrol and RayCast2D Sentry Arena). Bottom: Gym 3D Stations 3 &amp; 4 (Jolt Telekinetic Physics impulses and 3D Aerial Drone Orbit).</p>
+
+        <p class="doc-note">
+          <strong>Want the architecture &amp; GDScript internals?</strong> Read the companion
+          <a href="../journals/begraph-devlog.html">Technical Deep Dive in the Journal</a>
+          for real GDScript excerpts covering resource-level isolation, declarative <code>@export_custom</code> authoring, O(1) <code>NodePath</code> caching, <code>abort_running()</code> preemption safety, delta-encoded debugger telemetry, and the experimental AI-assisted validation workflow from Appendix A.
+        </p>
+
+        <div class="post-end">
+          <a class="journal-link" href="../projects.html">← Back to all projects</a>
+        </div>
+
+      </div>
+    </article>
+  </main>
+
+  <!-- ======================================================================
+       FOOTER
+       ====================================================================== -->
+  <footer class="footer">
+    <p class="footer-text">© 2026 Dario Romano</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="../script.js"></script>
+</body>
+</html>

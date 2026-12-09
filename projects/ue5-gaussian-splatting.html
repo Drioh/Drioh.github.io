@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Real-Time 3D Gaussian Splatting in UE5 — Projects — Dario Romano</title>
+
+  <!-- Preload local Allo Variable font (fully rounded) -->
+  <link rel="preload" href="../fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Load Raleway (Bold 700-900 upright & italic) for all headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet">
+
+  <!-- Shared Portfolio Stylesheet -->
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="personal-site noisy">
+
+  <!-- Entry page: no top notch; navigation lives in the sticky left sidebar -->
+  <main>
+    <article class="journal-post">
+
+      <!-- ==================================================================
+           LEFT SIDEBAR: "Back to projects" + Auto-populated Interactive ToC
+           ================================================================== -->
+      <aside class="post-sidebar">
+        <div class="post-sidebar-inner">
+          <nav class="post-breadcrumbs" aria-label="Breadcrumb">
+            <a href="../projects.html">← Back to projects</a>
+          </nav>
+
+          <details class="post-outline" open>
+            <summary>On this page</summary>
+            <!-- Auto-populated by script.js from .post-body h2 & h3 headings -->
+            <nav class="post-contents" aria-label="Project sections"></nav>
+          </details>
+        </div>
+      </aside>
+
+      <!-- ==================================================================
+           PROJECT HEADER
+           ================================================================== -->
+      <header class="post-header">
+        <p class="section-label">
+          <time datetime="2026-06-10">2026</time> • Real-Time Capture &amp; Rendering R&amp;D • Politecnico di Torino
+        </p>
+        <h1 class="post-title">
+          Real-Time 3D Gaussian Splatting in Unreal Engine 5
+        </h1>
+        <p class="post-lede">
+          An R&amp;D Technical Art benchmark comparing cloud and local 3D Gaussian Splatting pipelines — Luma AI, Vid2Scene, and local XScene (XV3dGS) — rendered inside Unreal Engine 5.7 via NanoGS and evaluated side-by-side against photogrammetry on a real loft interior.
+        </p>
+
+        <div class="personal-socials" style="margin-top: 0; margin-bottom: 28px;">
+          <a class="journal-link" href="../journals/ue5-gaussian-splatting-devlog.html">Read Technical Deep Dive <span>↗</span></a>
+        </div>
+
+        <figure class="post-screenshot">
+          <video src="../assets/ue5-gaussian/gs_comparison.webm" poster="../assets/ue5-gaussian/gs_compare_luma.jpg" autoplay muted loop controls playsinline preload="metadata"></video>
+          <figcaption>Side-by-side Unreal Engine 5 reality-capture comparison across Gaussian Splatting pipelines (my focus: 3D Gaussian Splatting capture, cloud/local training, SuperSplat cleanup, and NanoGS integration; photogrammetry baseline authored by my teammate).</figcaption>
+        </figure>
+      </header>
+
+      <!-- ==================================================================
+           PROJECT BODY
+           ================================================================== -->
+      <div class="post-body">
+
+        <!-- 1. OVERVIEW -->
+        <h2 id="overview">Overview</h2>
+        <p>
+          Developed as a standalone Technical Art R&amp;D project at <strong>Politecnico di Torino</strong> (on a real apartment interior completely separate from our fantasy valley scene), this study evaluates how <strong>3D Gaussian Splatting (3DGS)</strong> performs when reconstructing a challenging real-world room and rendering it live in Unreal Engine 5.
+        </p>
+        <p>
+          The captured loft combines exposed brick columns, thin metal spiral stairs, glossy hardwood floors, cluttered shelving, and strong window backlighting — highlighting the exact strengths and weaknesses of AI cloud splat services versus local GPU training on consumer hardware.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Attribute</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Engines &amp; Plugins</code></td>
+                <td>Unreal Engine 5.5 (<code>XScene / XV3dGS</code> local training) &amp; Unreal Engine 5.7 (<code>NanoGS</code> real-time viewer)</td>
+              </tr>
+              <tr>
+                <td><code>3DGS Pipelines Tested</code></td>
+                <td>Luma AI (Cloud), Vid2Scene (Cloud / Open-Source), Local XScene (RTX 5070, 20,000 iterations @ 1 fps) + SuperSplat Editor</td>
+              </tr>
+              <tr>
+                <td><code>My Role</code></td>
+                <td>Capture Protocol, Cloud &amp; Local 3DGS Generation, SuperSplat Cleanup, UE5 NanoGS Integration &amp; MetaHuman Scene Staging</td>
+              </tr>
+              <tr>
+                <td><code>Team</code></td>
+                <td>Dario Romano (Gaussian Splatting &amp; NanoGS) &amp; Federico Colombo (Photogrammetry &amp; COLMAP/NeRF baseline)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 2. 4-WAY FRAME-MATCHED COMPARISON -->
+        <h2 id="four-way-comparison">Frame-Matched 4-Way UE5 Comparison</h2>
+        <p>
+          All four reconstructions were aligned inside Unreal Engine 5 and rendered from the exact same Sequencer camera trajectory (frame <code>0150</code> shown below) to compare edge crispness, wall smoothness, thin shelf railings, and floater noise directly:
+        </p>
+
+        <div class="doc-shots">
+          <img src="../assets/ue5-gaussian/gs_compare_luma.jpg" alt="Luma AI Gaussian Splat rendered in Unreal Engine 5">
+          <img src="../assets/ue5-gaussian/gs_compare_vid2scene.jpg" alt="Vid2Scene Gaussian Splat rendered in Unreal Engine 5">
+        </div>
+        <p class="doc-caption">Top-Left: <strong>Luma AI (Cloud)</strong> — cleanest walls, crisp metal shelving, and natural brick detail. Top-Right: <strong>Vid2Scene</strong> — softer overall focus and slight foreground warp.</p>
+
+        <div class="doc-shots">
+          <img src="../assets/ue5-gaussian/gs_compare_local.jpg" alt="Local XScene XV3dGS Gaussian Splat rendered in Unreal Engine 5">
+          <img src="../assets/ue5-gaussian/gs_compare_photogrammetry.jpg" alt="Traditional Photogrammetry mesh rendered in Unreal Engine 5">
+        </div>
+        <p class="doc-caption">Bottom-Left: <strong>Local XScene (4h on RTX 5070)</strong> — visible misty floaters on flat walls and foreground. Bottom-Right: <strong>Photogrammetry baseline</strong> — severe polygon tearing on smooth walls and thin shelving.</p>
+
+        <!-- 3. PIPELINE SUMMARY TABLE -->
+        <h2 id="pipelines">Cloud vs. Local Benchmark Summary</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Turnaround</th>
+                <th>Strengths</th>
+                <th>Limitations</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Luma AI</code></td>
+                <td>~2 days (queue)</td>
+                <td>Cleanest splats out of the box; easy upload-to-<code>.ply</code> flow</td>
+                <td>Account required; opaque queue duration</td>
+              </tr>
+              <tr>
+                <td><code>Vid2Scene</code></td>
+                <td>~2 days (queue)</td>
+                <td>Algorithm later open-sourced on GitHub after site shutdown</td>
+                <td>Softer, less geometrically accurate splats than Luma</td>
+              </tr>
+              <tr>
+                <td><code>XScene (Local)</code></td>
+                <td>~4 hours (RTX 5070)</td>
+                <td>100% local privacy; tunable iterations (<code>20,000</code>) &amp; sampling (<code>1 fps</code>)</td>
+                <td>Heavy floater noise; difficult to clean even in SuperSplat</td>
+              </tr>
+              <tr>
+                <td><code>NanoGS (UE 5.7)</code></td>
+                <td>Instant import</td>
+                <td>Every <code>.ply</code> splat renders out of the box in UE 5.7</td>
+                <td>Lighting remains baked in spherical harmonics</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 4. METAHUMANS INSIDE THE GAUSSIAN SPLAT -->
+        <h2 id="metahuman-integration">Staging MetaHumans Inside the Gaussian Splat</h2>
+        <p>
+          Because <strong>NanoGS</strong> integrates <code>.ply</code> clouds seamlessly into Unreal Engine 5.7's live viewport and Sequencer, we pushed the experiment one step further: bringing our MetaHuman digital twins and cutscene staging directly inside the Luma AI Gaussian Splat of the apartment.
+        </p>
+
+        <figure class="post-screenshot">
+          <video src="../assets/ue5-gaussian/gs_luma_full.webm" poster="../assets/ue5-gaussian/gs_compare_luma.jpg" autoplay muted loop playsinline preload="metadata"></video>
+          <figcaption>Real-time UE 5.7 render combining the Luma AI 3D Gaussian Splat (via NanoGS) with our animated MetaHuman characters.</figcaption>
+        </figure>
+
+        <p class="doc-note">
+          <strong>Want the full methodology &amp; lessons learned?</strong> Read the companion
+          <a href="../journals/ue5-gaussian-splatting-devlog.html">Technical Deep Dive in the Journal</a>
+          for our capture "golden rules", XScene training settings, SuperSplat cleanup workflow, and the paradoxical effect of input video compression on Luma AI splat smoothness.
+        </p>
+
+        <div class="post-end">
+          <a class="journal-link" href="../projects.html">← Back to all projects</a>
+        </div>
+
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <p class="footer-text">© 2026 Dario Romano</p>
+  </footer>
+
+  <script src="../script.js"></script>
+</body>
+</html>

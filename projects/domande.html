@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Domande? — Projects — Dario Romano</title>
+
+  <!-- Preload local Allo Variable font (fully rounded) -->
+  <link rel="preload" href="../fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Load Raleway (Bold 700-900 upright & italic) for all headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet">
+
+  <!-- Shared Portfolio Stylesheet -->
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="personal-site noisy">
+
+  <!-- Entry page: no top notch; navigation lives in the sticky left sidebar -->
+  <main>
+    <article class="journal-post">
+
+      <!-- ==================================================================
+           LEFT SIDEBAR: "Back to projects" + Interactive Table of Contents
+           ================================================================== -->
+      <aside class="post-sidebar">
+        <div class="post-sidebar-inner">
+          <nav class="post-breadcrumbs" aria-label="Breadcrumb">
+            <a href="../projects.html">← Back to projects</a>
+          </nav>
+
+          <details class="post-outline" open>
+            <summary>On this page</summary>
+            <!-- Auto-populated by script.js from .post-body h2 & h3 headings -->
+            <nav class="post-contents" aria-label="Project sections"></nav>
+          </details>
+        </div>
+      </aside>
+
+      <!-- ==================================================================
+           PROJECT HEADER
+           ================================================================== -->
+      <header class="post-header">
+        <p class="section-label">
+          <time datetime="2025-02-14">February 2025</time> • Narrative Serious Game • Politecnico di Torino
+        </p>
+        <h1 class="post-title">
+          Domande?
+        </h1>
+        <p class="post-lede">
+          A first-person post-modern philosophical experience built in Unity 6 URP that invites players to question modern society, personal agency, and cultural identity through spatial storytelling, diegetic 3D dialogues, and non-Euclidean spaces.
+        </p>
+
+        <!-- Primary Project Links -->
+        <div class="personal-socials" style="margin-top: 0; margin-bottom: 28px;">
+          <a class="journal-link" href="https://nicklaj.itch.io/domande" target="_blank" rel="noopener">Play on itch.io <span>↗</span></a>
+          <a class="journal-link" href="../journals/domande-devlog.html">Read Technical Deep Dive <span>↗</span></a>
+        </div>
+
+        <figure class="post-screenshot">
+          <video src="../assets/domande/video.webm" poster="../assets/domande/domande_floating_man.png" autoplay muted loop playsinline preload="metadata"></video>
+          <figcaption>Gameplay preview of <em>Domande?</em></figcaption>
+        </figure>
+      </header>
+
+      <!-- PROJECT BODY -->
+      <div class="post-body">
+
+        <!-- 1. OVERVIEW -->
+        <h2 id="overview">Overview</h2>
+        <p>
+          Developed between late 2024 and early 2025 for the <strong>Virtual Reality</strong> course at <strong>Politecnico di Torino</strong> and publicly released on itch.io, <em>Domande?</em> guides the player across three different spaces, a dark symbolic <strong>Void</strong>, a warm <strong>House</strong>, and a contemplative <strong>Museum</strong>, all connected by seamless non-Euclidean transitions and spatial dialogue sequences.
+        </p>
+        <p>
+          No generative AI was used at any stage of production: every narrative beat, shader, particle object, and gameplay sequence was crafted manually by our 5-person team.
+        </p>
+
+        <figure class="post-screenshot">
+          <img src="../assets/domande/domande_floating_man.png" alt="Domande? — The Floating Man hovering above the Void horizon">
+          <figcaption>The Floating Man encounter inside the Void, one of the pivotal narrative beats in <em>Domande?</em></figcaption>
+        </figure>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Attribute</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Engine &amp; Pipeline</code></td>
+                <td>Unity 6 (<code>6000.0.39f1</code>) with Universal Render Pipeline (URP <code>17.0.3</code>)</td>
+              </tr>
+              <tr>
+                <td><code>Key Stack</code></td>
+                <td>C#, HLSL, URP ShaderGraph, DOTween, Unity New Input System, UniTask</td>
+              </tr>
+              <tr>
+                <td><code>Platform &amp; Input</code></td>
+                <td>Windows (Desktop) — Keyboard &amp; Mouse, Gamepad (including controller support)</td>
+              </tr>
+              <tr>
+                <td><code>Release &amp; Length</code></td>
+                <td>Released February 14, 2025 on itch.io • ~30-minute playable experience</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 2. MY CONTRIBUTIONS -->
+        <h2 id="contributions">My Contributions</h2>
+        <p>
+          Serving as <strong>Main Programmer</strong> while also being the <strong>Technical Artist</strong> and <strong>Writer</strong> allowed me to design narrative pacing, visual feedback, and underlying engine systems as one cohesive pipeline:
+        </p>
+        <ul>
+          <li><strong>Narrative Writing:</strong> Wrote the philosophical script, branching questions, and character exchanges spanning 10 narrative chapters.</li>
+          <li><strong>3D Diegetic Dialogue System:</strong> Architected a ScriptableObject-driven spatial dialogue framework in which text floats in 3D space with gaze-reactive SDF glow, dynamic collider sizing, and branching answers.</li>
+          <li><strong>Custom Shaders:</strong> Authored the animated Voronoi floor caustics ShaderGraph with story-driven DOTween color transitions, plus the hand-written HLSL screen-space cutout shader powering the non-Euclidean portals.</li>
+          <li><strong>Particle Objects &amp; 3D VFX:</strong> Built the 1,000 procedural DNA orbiting triplets and custom interactive particle cues guiding player attention.</li>
+          <li><strong>Core Gameplay Programming:</strong> Implemented the quest and puzzle loop.</li>
+        </ul>
+
+        <!-- 3. DIALOGUE & WRITING -->
+        <h2 id="dialogue-system">Dialogue &amp; Writing</h2>
+
+        <div class="split-grid" style="--col-left: 55%; --col-right: 40%;">
+          <div class="split-col">
+            <p>
+              Rather than interrupting immersion with a conventional 2D subtitle box, every line of dialogue in <em>Domande?</em> exists physically inside the world as an interactable 3D <code>DialogueMesh</code>.
+            </p>
+            <p>
+              Players read a line, look directly at it to trigger a soft SDF glow, and interact with it via the <kbd>E</kbd> key to dim it and spawn the next thought or branching spatial choices around them.
+            </p>
+          </div>
+          <div class="split-col">
+            <figure class="post-screenshot">
+              <img src="../assets/domande/domande_cover.png" alt="Domande? official itch.io cover artwork">
+              <figcaption>Official cover art on itch.io.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <p>
+          On the authoring side, I structured the whole narrative into modular <code>ScriptableObject</code> assets (<code>Dialogue</code>, <code>DialogueLine</code>, <code>DialogueAnswer</code>) across 10 chapters. Lines dynamically interpolate the player's own name (<code>{player_name}</code>) captured during the opening sequence and fire <code>dialogueEnded</code> events to orchestrate world changes.
+        </p>
+
+        <!-- 4. SHADERS & PORTALS -->
+        <h2 id="shaders-portals">Shaders &amp; Portals</h2>
+        <p>
+          Visual atmosphere carries much of the storytelling in the Void. Two custom shaders anchor the game's visual identity:
+        </p>
+
+        <figure class="post-screenshot">
+          <img src="../assets/domande/domande_portal.png" alt="Non-Euclidean stone portal inside the Void looking directly into the sunlit House">
+          <figcaption>Seamless archway rendered via <code>ScreenCutoutShader.shader</code> and a mirrored secondary camera <code>RenderTexture</code>.</figcaption>
+        </figure>
+
+        <ul>
+          <li><strong>Screen-Space Portal Cutout:</strong> A lightweight unlit HLSL shader that projects clip-space screen UVs onto the portal mesh, sampling the target camera's <code>RenderTexture</code> directly in screen space so the stone archway behaves like a true window between non-Euclidean rooms.</li>
+          <li><strong>Mood-Reactive Floor Caustics (<code>floorCaustics.shadergraph</code>):</strong> A URP Lit ShaderGraph feeding animated <code>TilingAndOffset</code> coordinates into a <code>Voronoi</code> noise node blended into both <code>BaseColor</code> and <code>Emission</code>. As story beats escalate, scripts smoothly tween <code>_BaseColor</code> and <code>_CausticsColor</code> via DOTween — shifting the Void from pitch black to awakening white, crimson red during the DNA collapse, and back to darkness.</li>
+        </ul>
+
+        <!-- 5. PARTICLE OBJECTS & VFX -->
+        <h2 id="particles-vfx">Particle Objects &amp; VFX</h2>
+        <p>
+          To visualize genetic inheritance and identity without breaking the minimalist dark aesthetic, I built a procedural 3D particle-object system spawning <strong>1,000 orbiting DNA codons</strong> (<code>A</code>, <code>G</code>, <code>T</code>, <code>C</code> triplets) uniformly distributed in an annular cylinder around the player.
+        </p>
+
+        <figure class="post-screenshot">
+          <img src="../assets/domande/domande_dna_cloud.png" alt="Procedural cloud of 1,000 orbiting 3D DNA codon triplets inside the Void">
+          <figcaption>1,000 procedurally spawned <code>Triplet</code> 3D meshes orbiting the player before collapsing inward into the rising <code>DNAHelix</code>.</figcaption>
+        </figure>
+
+        <p>
+          When the sequence peaks, all 1,000 triplets converge smoothly toward the center while fading out as the central double helix rises from below the floor. Alongside the DNA cloud, custom URP particle materials and dynamic light-emitter cross-fades provide diegetic visual cues on candles, the seed, the book, and the bonsai pot.
+        </p>
+
+        <!-- 6. GAMEPLAY & PUZZLES -->
+        <h2 id="gameplay">Gameplay &amp; Puzzles</h2>
+        <p>
+          Inside the House and Museum, narrative moments are paired with tactile, diegetic interactions programmed through a shared <code>IInteractable</code> raycast interface:
+        </p>
+
+        <div class="doc-shots">
+          <img src="../assets/domande/domande_house.png" alt="Warm stylized interior of the House">
+          <img src="../assets/domande/domande_bonsai.png" alt="Bonsai tree on table with physics-detached leaves floating across the room">
+        </div>
+        <p class="doc-caption">Left: The stylized House interior. Right: The Bonsai sequence as leaves detach into physics-driven rigidbodies.</p>
+
+        <ul>
+          <li><strong>Bonsai Lifecycle:</strong> Transitions through <code>NOT_PLANTED</code> → <code>PLANTED</code> → <code>GROWN</code> using DOTween growth animations; during <em>Tree Dialogue 1</em>, individual leaves detach with generated <code>MeshCollider</code> and <code>Rigidbody.AddForce</code> impulses before raising the return portal while remaining reactive to player physics.</li>
+          <li><strong>Cuckoo Clock Puzzle:</strong> Temporarily switches Unity's New Input System to a dedicated <code>ClockControlArm</code> action map so the player can rotate hour and minute hands with emissive feedback; solving the target time triggers the cuckoo sequence and launches the watering can.</li>
+          <li><strong>Museum &amp; Outro:</strong> Tracks visited artworks across the gallery, triggering an overexposure white-out transition (URP <code>ColorAdjustments.postExposure</code>) into a closing reflection quoting Richard Dawkins' <em>The Selfish Gene</em> and addressing the player by name.</li>
+          <li><strong>Surface-Aware Footsteps:</strong> Downward raycasts inspect floor material names to dynamically swap footstep clip pools and randomize pitch across the Void, House, and Museum.</li>
+        </ul>
+
+        <!-- 7. SYSTEM ARCHITECTURE -->
+        <h2 id="architecture">System Architecture</h2>
+        <p>
+          To keep narrative triggers, puzzles, and visual effects decoupled across sub-scenes, interactions communicate through <code>IInteractable</code> and centralized <code>UnityEvent</code> channels:
+        </p>
+
+        <div class="diagram-frame">
+          <pre class="mermaid">
+            flowchart LR
+                P["FirstPersonController\n+ Interactor Raycast"] --> I{"IInteractable"}
+                I --> DM["DialogueManager\n&amp; 3D DialogueMesh"]
+                I --> PZ["World Objects\n(Bonsai, Cuckoo, Candles, Museum)"]
+                DM -- "dialogueEnded" --> EV["EventManager\n&amp; Scene Controllers"]
+                PZ -- "quest flags" --> EV
+                EV --> VFX["Shaders &amp; VFX\n(Caustics, DNA Cloud, Exposure)"]
+                EV --> PR["Non-Euclidean Portals\n(Void ↔ House ↔ Museum)"]
+          </pre>
+          <p class="diagram-caption">High-level event-driven gameplay, dialogue, and VFX orchestration in <em>Domande?</em></p>
+        </div>
+
+        <p class="doc-note">
+          <strong>Want the code behind the curtain?</strong> Check out the companion
+          <a href="../journals/domande-devlog.html">Technical Deep Dive in the Journal</a>
+          for real C# and HLSL snippets covering the 3D dialogue manager, screen-space portals, Voronoi caustics, and uniform annular sampling for the DNA cloud.
+        </p>
+
+        <!-- 8. CONTROLS & CREDITS -->
+        <h2 id="controls-credits">Controls &amp; Credits</h2>
+        <p>
+          The game seamlessly supports both Keyboard/Mouse and Gamepad inputs via Unity's New Input System, automatically adjusting camera sensitivity and UI prompts on device switch:
+        </p>
+
+        <div class="doc-shots">
+          <img src="../assets/domande/domande_controls_keyboard.png" alt="Keyboard and Mouse control layout">
+          <img src="../assets/domande/domande_controls_gamepad.png" alt="Gamepad control layout">
+        </div>
+        <p class="doc-caption">In-game input reference screens for Keyboard &amp; Mouse and Gamepad.</p>
+
+        <dl class="doc-faq">
+          <dt>Team Credits</dt>
+          <dd>
+            <strong>Dario Romano</strong> (Main Programming, Dialogue System, Shaders, Particle Objects, Writing),
+            <strong>Simone Aronica</strong> (Programming, Save System, Tools &amp; Integration),
+            <strong>Salvatore Crispino</strong>, <strong>Mariantonietta Fileccia</strong>, and <strong>Martina Iezzi</strong>.
+          </dd>
+
+          <dt>Download &amp; Source</dt>
+          <dd>
+            Play the Windows release free on
+            <a href="https://nicklaj.itch.io/domande" target="_blank" rel="noopener">itch.io</a>
+            or browse the full Unity 6 repository on
+            <a href="https://github.com/xNicklaj/Poli-VR24-Gruppo-2" target="_blank" rel="noopener">GitHub</a>.
+          </dd>
+        </dl>
+
+        <div class="post-end">
+          <a class="journal-link" href="../projects.html">← Back to all projects</a>
+        </div>
+
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <p class="footer-text">© 2026 Dario Romano</p>
+  </footer>
+
+  <!-- Mermaid.js CDN for rendering <pre class="mermaid"> graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <!-- Shared Portfolio Script -->
+  <script src="../script.js"></script>
+</body>
+</html>

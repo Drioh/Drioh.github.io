@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540">
+  <defs>
+    <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#161616"/>
+      <stop offset="100%" stop-color="#0c0c0c"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1f1f1f" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="960" height="540" fill="url(#g1)"/>
+  <rect width="960" height="540" fill="url(#grid)"/>
+  <circle cx="480" cy="270" r="150" fill="none" stroke="#363636" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <circle cx="480" cy="270" r="95" fill="#181818" stroke="#4e4e4e" stroke-width="2"/>
+  <path d="M 330 270 Q 480 140 630 270" fill="none" stroke="#d4d4d4" stroke-width="2.5"/>
+  <circle cx="330" cy="270" r="6" fill="#ffffff"/>
+  <circle cx="480" cy="205" r="6" fill="#ffffff"/>
+  <circle cx="630" cy="270" r="6" fill="#ffffff"/>
+  <text x="480" y="465" text-anchor="middle" fill="#888888" font-family="monospace" font-size="15">16:9 MEDIA PREVIEW • REPLACE WITH IMAGE OR VIDEO</text>
+</svg>

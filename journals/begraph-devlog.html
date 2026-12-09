@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Architecting BeGraph: Resource-Driven Behavior Graphs in Godot 4 — Journal — Dario Romano</title>
+
+  <!-- Preload local Allo Variable font (fully rounded) -->
+  <link rel="preload" href="../fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Load Raleway (Bold 700-900 upright & italic) for all headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet">
+
+  <!-- Shared Portfolio Stylesheet -->
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="personal-site noisy">
+
+  <!-- Entry page: no top notch; navigation lives in the sticky left sidebar -->
+  <main>
+    <article class="journal-post">
+
+      <!-- ==================================================================
+           LEFT SIDEBAR: "Back to journals" + Auto-populated Interactive ToC
+           ================================================================== -->
+      <aside class="post-sidebar">
+        <div class="post-sidebar-inner">
+          <nav class="post-breadcrumbs" aria-label="Breadcrumb">
+            <a href="../journal.html">← Back to journals</a>
+          </nav>
+
+          <details class="post-outline" open>
+            <summary>On this page</summary>
+            <!-- Auto-populated by script.js from .post-body h2 & h3 headings -->
+            <nav class="post-contents" aria-label="Article sections"></nav>
+          </details>
+        </div>
+      </aside>
+
+      <!-- ==================================================================
+           JOURNAL ENTRY HEADER
+           ================================================================== -->
+      <header class="post-header">
+        <p class="section-label">
+          <time datetime="2026-12-01">December 2026</time> • Master's Thesis Technical Deep Dive • Godot 4.7 / GDScript
+        </p>
+        <h1 class="post-title">
+          Architecting BeGraph: Resource-Driven Behavior Graphs, Runtime Isolation &amp; Live Delta Telemetry in Godot 4
+        </h1>
+        <p class="post-lede">
+          A code-level breakdown of how I designed and built <a href="../projects/begraph.html"><strong>BeGraph</strong></a> — an open-source visual Behavior Graph plugin for Godot 4 developed for my Master's Thesis at Politecnico di Torino in remote collaboration with W4 Games.
+        </p>
+
+        <figure class="post-screenshot">
+          <img src="../assets/begraph/debugger_editor_tab.png" alt="Live BeGraph debugger tab inside Godot 4 showing active execution paths and shared sequence frame">
+          <figcaption>BeGraph's live Editor Debugger tab streaming execution state from a running Sentry agent, highlighting polymorphic convergence into a shared Sequence Frame.</figcaption>
+        </figure>
+      </header>
+
+      <!-- ==================================================================
+           JOURNAL ENTRY BODY
+           ================================================================== -->
+      <div class="post-body">
+
+        <!-- 1. DESIGN PHILOSOPHY -->
+        <h2 id="design-philosophy">Design Philosophy: Why a Resource-Driven Graph?</h2>
+        <p>
+          Godot Engine has no built-in Behavior Tree or Behavior Graph system. Most community addons — most notably <em>Beehave</em> — solve this by mapping every composite, decorator, and leaf directly onto SceneTree <code>Node</code>s. While idiomatic for small trees, node-based AI quickly bloats scene hierarchies, couples behavior logic tightly to specific scenes, and still inherits the structural rigidity of classical directed acyclic trees.
+        </p>
+        <p>
+          For <a href="../projects/begraph.html"><strong>BeGraph</strong></a> (built on Godot <code>4.7.2</code> under the mentorship of <strong>Fabio Alessandrelli</strong> at W4 Games and <strong>Prof. Marco Mazzaglia</strong>), I set two architectural constraints from day one:
+        </p>
+        <ol>
+          <li><strong>Zero SceneTree Bloat:</strong> Introduce only a single scene node — <code>BehaviorAgent</code> (extending base <code>Node</code> so it drops into any 2D, 3D, or Control hierarchy) — and model graphs, nodes, and blackboard entries strictly as lightweight, serializable <code>Resource</code> assets.</li>
+          <li><strong>Directed Graph Over Strict Tree:</strong> Keep reactive Behavior Tree return semantics (<code>SUCCESS</code>, <code>FAILURE</code>, <code>RUNNING</code>, plus <code>ERROR</code>), composites, and decorators, while allowing multiple <code>AccessPointNode</code> / signal-driven <code>EventEntryPoint</code> roots to merge into shared sequences via <strong>polymorphic convergence</strong>.</li>
+        </ol>
+
+        <div class="diagram-frame">
+          <pre class="mermaid">
+flowchart TB
+  subgraph Data ["Data Layer (Resource)"]
+    BG["BehaviorGraph (.tres)<br/>nodes · connections · blackboard"]
+    BN["BehaviorNode (@abstract)<br/>tick() · decorator · bindings"]
+    BV["BlackboardVariable<br/>name · export_variable · value"]
+    BG --> BN
+    BG --> BV
+  end
+
+  subgraph Editor ["Visual Authoring (Bottom Dock)"]
+    BGE["BehaviorGraphEdit (GraphEdit)<br/>UndoRedoManager · Auto-Scan Menu"]
+    BGN["BehaviorGraphNodeBase (GraphNode)<br/>Inline EditorProperty · DecoratorTree"]
+    NIP["NodeInfoPanel<br/>Docs · Flags · Inspect Code"]
+    BGE --> BGN
+    BGE --> NIP
+  end
+
+  subgraph Runtime ["Runtime Execution (SceneTree)"]
+    BA["BehaviorAgent (Node)<br/>IDLE / PHYSICS / MANUAL · tick_interval"]
+    DUP["duplicate_deep() + setup_runtime()<br/>Isolated state · O(1) NodePath cache"]
+    BA --> DUP
+  end
+
+  subgraph Debug ["Live Telemetry"]
+    BR["BehaviorGraphDebugBridge (Autoload)<br/>Delta snapshots every broadcast_interval"]
+    EDP["BehaviorGraphDebuggerPlugin<br/>Cross-process Editor Tab (begraph:*)"]
+    OVL["F3 Runtime Overlay<br/>Same-process Read-Only GraphEdit"]
+    BR -->|"EngineDebugger IPC"| EDP
+    DUP -->|"Direct reference"| OVL
+  end
+
+  Data -.->|"Authoring"| Editor
+  Data -->|"Per-agent clone"| Runtime
+  DUP -->|"last_tick_time / last_status"| BR
+
+  style Data fill:#232732,stroke:#ff003c,color:#eef2f7
+  style Editor fill:#232732,stroke:#7c63c9,color:#eef2f7
+  style Runtime fill:#232732,stroke:#3fb997,color:#eef2f7
+  style Debug fill:#232732,stroke:#d89c3a,color:#eef2f7
+          </pre>
+        </div>
+        <p class="doc-caption">Strict separation of concerns across BeGraph's four architectural layers: Resource data, GraphEdit authoring UI, isolated runtime execution, and dual-mode live telemetry.</p>
+
+        <!-- 2. DECLARATIVE AUTHORING -->
+        <h2 id="declarative-authoring">Declarative Node Authoring &amp; Inline Variable Editors</h2>
+        <p>
+          A visual AI tool fails if writing custom gameplay nodes feels bureaucratic. Leveraging Godot 4.5+'s <code>@abstract</code> annotation, <code>BehaviorNode</code> defines only three mandatory abstract methods — <code>tick(delta)</code>, <code>set_instruction()</code>, and <code>set_allows_multiple_outputs()</code> — while everything else (<code>set_input()</code>, <code>set_output()</code>, <code>set_conditions()</code>, <code>set_node_category()</code>, <code>on_start()</code>, <code>on_end()</code>) ships with sensible defaults.
+        </p>
+
+        <h3>Property Discovery &amp; Regex-Expanded Inline Widgets</h3>
+        <p>
+          Instead of asking authors to register custom UI code per node, behavior properties use Godot's native <code>@export_custom</code> tagged with a BeGraph prefix (<code>BG.PROPERTY</code>, <code>BG.ENUMERATOR</code>, or <code>BG.CONDITION</code>). Inside <code>BehaviorGraphNode</code>, a regular expression scans <code>set_instruction()</code> (and every condition string returned by <code>set_conditions()</code>) for <code>{property_name}</code> tokens and replaces each token with a <code>BehaviorGraphNodeVariableEditor</code> wrapping Godot's own <code>EditorInspector.instantiate_property_editor()</code>.
+        </p>
+        <p>
+          That means a complete, 2D/3D-agnostic perception node with reactive Blackboard updates and three conditional output branches takes just 56 lines of GDScript — zero UI code required:
+        </p>
+
+        <div class="code-block">
+          <div class="code-label">addons/BeGraph/Classes/Nodes/Conditions/Perception/Distance.gd</div>
+          <pre><code><span class="syntax-keyword">@tool</span>
+<span class="syntax-keyword">extends</span> BehaviorNode
+
+<span class="syntax-keyword">const</span> DISPLAY_NAME : String = <span class="syntax-string">"Distance"</span>
+
+<span class="syntax-keyword">@export_custom</span>(BG.HINT_NONE, BG.PROPERTY) <span class="syntax-keyword">var</span> node_a : NodePath = <span class="syntax-function">NodePath</span>(<span class="syntax-string">""</span>)
+<span class="syntax-keyword">@export_custom</span>(BG.HINT_NONE, BG.PROPERTY) <span class="syntax-keyword">var</span> node_b : NodePath = <span class="syntax-function">NodePath</span>(<span class="syntax-string">""</span>)
+<span class="syntax-keyword">@export_custom</span>(BG.HINT_NONE, BG.PROPERTY) <span class="syntax-keyword">var</span> threshold : float = <span class="syntax-number">0.0</span>
+
+<span class="syntax-keyword">var</span> _node_a : Node = <span class="syntax-keyword">null</span>
+<span class="syntax-keyword">var</span> _node_b : Node = <span class="syntax-keyword">null</span>
+
+<span class="syntax-keyword">func</span> <span class="syntax-function">on_start</span>() -&gt; void:
+	_node_a = <span class="syntax-function">eval</span>(&amp;<span class="syntax-string">"node_a"</span>, <span class="syntax-keyword">true</span>)   <span class="syntax-comment"># Resolve once via O(1) cache</span>
+	_node_b = <span class="syntax-function">eval</span>(&amp;<span class="syntax-string">"node_b"</span>, <span class="syntax-keyword">true</span>)
+
+<span class="syntax-keyword">func</span> <span class="syntax-function">on_blackboard_property_changed</span>(key: StringName) -&gt; void:
+	<span class="syntax-keyword">if</span> key == <span class="syntax-function">get_blackboard_key</span>(&amp;<span class="syntax-string">"node_a"</span>): _node_a = <span class="syntax-function">eval</span>(&amp;<span class="syntax-string">"node_a"</span>, <span class="syntax-keyword">true</span>)
+	<span class="syntax-keyword">if</span> key == <span class="syntax-function">get_blackboard_key</span>(&amp;<span class="syntax-string">"node_b"</span>): _node_b = <span class="syntax-function">eval</span>(&amp;<span class="syntax-string">"node_b"</span>, <span class="syntax-keyword">true</span>)
+
+<span class="syntax-keyword">func</span> <span class="syntax-function">tick</span>(delta: float) -&gt; Status:
+	<span class="syntax-keyword">if</span> _node_a == <span class="syntax-keyword">null</span> <span class="syntax-keyword">or</span> _node_b == <span class="syntax-keyword">null</span>:
+		<span class="syntax-keyword">return</span> <span class="syntax-function">abort</span>(<span class="syntax-string">"couldn't resolve target nodes"</span>)
+
+	<span class="syntax-keyword">var</span> dist : float = <span class="syntax-function">_get_position</span>(_node_a).<span class="syntax-function">distance_to</span>(<span class="syntax-function">_get_position</span>(_node_b))
+	<span class="syntax-keyword">var</span> th : float = <span class="syntax-function">eval</span>(&amp;<span class="syntax-string">"threshold"</span>) <span class="syntax-keyword">as</span> float
+
+	<span class="syntax-keyword">if</span> dist &gt; th:   <span class="syntax-keyword">return</span> <span class="syntax-function">tick_condition</span>(delta, <span class="syntax-number">0</span>)
+	<span class="syntax-keyword">elif</span> dist == th: <span class="syntax-keyword">return</span> <span class="syntax-function">tick_condition</span>(delta, <span class="syntax-number">1</span>)
+	<span class="syntax-keyword">else</span>:            <span class="syntax-keyword">return</span> <span class="syntax-function">tick_condition</span>(delta, <span class="syntax-number">2</span>)
+
+<span class="syntax-keyword">func</span> <span class="syntax-function">set_instruction</span>() -&gt; String: <span class="syntax-keyword">return</span> <span class="syntax-string">"Distance {node_a} - {node_b} vs {threshold}"</span>
+<span class="syntax-keyword">func</span> <span class="syntax-function">set_conditions</span>() -&gt; PackedStringArray:
+	<span class="syntax-keyword">return</span> <span class="syntax-function">PackedStringArray</span>([<span class="syntax-string">"distance &gt; {threshold}"</span>, <span class="syntax-string">"distance = {threshold}"</span>, <span class="syntax-string">"distance &lt; {threshold}"</span>])</code></pre>
+        </div>
+
+        <p>
+          An early prototype used a blanket boolean <code>dirty</code> flag inside <code>tick()</code> to re-fetch bound variables. That quickly turned out to be error-prone (authors had to remember to reset <code>dirty = false</code>) and wasteful (re-evaluating every variable even when only one changed). Replacing it with explicit <code>eval()</code> placement — static fields resolved once in <code>on_start()</code>, volatile fields checked in <code>tick()</code>, and targeted live updates handled via <code>on_blackboard_property_changed(key)</code> (connected only while the node is <code>RUNNING</code>) — eliminated both boilerplate and wasted work.
+        </p>
+
+        <div class="doc-shots doc-shots-natural">
+          <img src="../assets/begraph/special_nodes_comparison.png" alt="Comparison of standard Action Node, AccessPoint Node, and Comment Node">
+          <img src="../assets/begraph/condition_node_ports.png" alt="Condition Node showing dynamic per-branch output ports">
+        </div>
+        <p class="doc-caption">Left: Standard generic <code>BehaviorGraphNode</code> alongside dedicated <code>DISPLAY_SCENE</code> nodes (<code>AccessPoint</code> and <code>Comment</code>). Right: A <code>ConditionNode</code> automatically disabling its generic output port in favor of dedicated condition slots.</p>
+
+        <!-- 3. RUNTIME ENGINE & ISOLATION -->
+        <h2 id="runtime-engine">Runtime Execution, Instance Isolation &amp; Preemption Safety</h2>
+
+        <h3>Single Entry Point: <code>do_tick()</code></h3>
+        <p>
+          No node ever invokes another node's <code>tick()</code> directly. Both <code>BehaviorAgent</code> and successor helpers (<code>tick_next()</code>, <code>tick_condition()</code>) route exclusively through <code>BehaviorNode.do_tick(delta)</code>. Centralizing execution into one wrapper guarantees consistent lifecycle hooks, breakpoint/mute handling, Sequence Frame interception, decorator routing, and zero-effort telemetry recording for the debugger:
+        </p>
+
+        <div class="code-block">
+          <div class="code-label">addons/BeGraph/Classes/misc/BehaviorNode.gd</div>
+          <pre><code><span class="syntax-keyword">func</span> <span class="syntax-function">do_tick</span>(delta: float) -&gt; Status:
+	<span class="syntax-keyword">if</span> _sequence_frame_entry != <span class="syntax-keyword">null</span>:
+		<span class="syntax-keyword">var</span> seq_frame := _sequence_frame_entry.<span class="syntax-function">get_ref</span>() <span class="syntax-keyword">as</span> BehaviorFrame
+		<span class="syntax-keyword">if</span> seq_frame != <span class="syntax-keyword">null</span> <span class="syntax-keyword">and</span> seq_frame.is_sequence <span class="syntax-keyword">and not</span> seq_frame._is_ticking_sequence:
+			<span class="syntax-keyword">return</span> seq_frame.<span class="syntax-function">tick_sequence</span>(delta)
+
+	<span class="syntax-keyword">if</span> breakpoint_enabled:
+		<span class="syntax-keyword">breakpoint</span>
+	<span class="syntax-keyword">if</span> mute_enabled:
+		<span class="syntax-keyword">var</span> muted_status : Status = <span class="syntax-function">tick_next</span>(delta) <span class="syntax-keyword">if</span> conditions.<span class="syntax-function">is_empty</span>() <span class="syntax-keyword">else</span> <span class="syntax-function">tick_condition</span>(delta)
+		last_status = muted_status
+		last_tick_time = Time.<span class="syntax-function">get_ticks_msec</span>()
+		<span class="syntax-keyword">return</span> muted_status
+
+	<span class="syntax-keyword">if</span> last_status != Status.RUNNING:
+		last_status = -<span class="syntax-number">1</span>
+		<span class="syntax-function">_reset_decorator_state</span>()
+		<span class="syntax-function">on_start</span>()
+		<span class="syntax-keyword">if</span> last_status == Status.ERROR:
+			last_tick_time = Time.<span class="syntax-function">get_ticks_msec</span>()
+			<span class="syntax-function">on_end</span>(Status.ERROR)
+			<span class="syntax-keyword">return</span> Status.ERROR
+
+	<span class="syntax-keyword">var</span> status: Status = <span class="syntax-function">_tick_with_decorator</span>(delta)
+
+	<span class="syntax-comment"># Auto-propagate linear single-output nodes upon SUCCESS</span>
+	<span class="syntax-keyword">if</span> status == Status.SUCCESS <span class="syntax-keyword">and</span> output <span class="syntax-keyword">and not</span> allows_multiple_outputs <span class="syntax-keyword">and</span> conditions.<span class="syntax-function">is_empty</span>() <span class="syntax-keyword">and not</span> <span class="syntax-function">_manual_successor_propagation</span>():
+		<span class="syntax-function">tick_next</span>(delta)
+
+	last_status = status
+	last_tick_time = Time.<span class="syntax-function">get_ticks_msec</span>()
+	<span class="syntax-keyword">if</span> status != Status.RUNNING:
+		<span class="syntax-function">on_end</span>(status)
+	<span class="syntax-keyword">return</span> status</code></pre>
+        </div>
+
+        <h3>Deep Duplication While Preserving Shared External Variables</h3>
+        <p>
+          Because a <code>BehaviorGraph</code> is a Godot <code>Resource</code>, assigning the same <code>.tres</code> asset to ten enemy agents makes them share one memory instance by default. In <code>BehaviorAgent._ready()</code>, each agent isolates its state with <code>behavior_graph.duplicate_deep(Resource.DEEP_DUPLICATE_ALL)</code>.
+        </p>
+        <p>
+          However, full deep duplication creates a subtle bug: if a designer intentionally dropped an <em>external</em> <code>BlackboardVariable</code> resource (such as a global <code>AlertState.tres</code> or shared <code>PlayerRef.tres</code>) into the Blackboard, <code>DEEP_DUPLICATE_ALL</code> clones that external variable too, silently breaking cross-agent sharing! <code>BehaviorGraph.setup_runtime()</code> fixes this cleanly by inspecting the original source graph and re-linking any non-built-in external variable back to its shared reference:
+        </p>
+
+        <div class="code-block">
+          <div class="code-label">addons/BeGraph/Classes/GraphStuff/BehaviorGraph.gd</div>
+          <pre><code><span class="syntax-keyword">func</span> <span class="syntax-function">setup_runtime</span>(agent: Node, source_graph: BehaviorGraph = <span class="syntax-keyword">null</span>) -&gt; void:
+	<span class="syntax-keyword">if</span> source_graph != <span class="syntax-keyword">null</span>:
+		<span class="syntax-keyword">for</span> i <span class="syntax-keyword">in</span> source_graph.blackboard.<span class="syntax-function">size</span>():
+			<span class="syntax-keyword">var</span> src_var : BlackboardVariable = source_graph.blackboard[i]
+			<span class="syntax-comment"># Re-link external .tres BlackboardVariables so shared state survives deep duplication</span>
+			<span class="syntax-keyword">if</span> src_var != <span class="syntax-keyword">null</span> <span class="syntax-keyword">and not</span> src_var.resource_path.<span class="syntax-function">is_empty</span>() <span class="syntax-keyword">and not</span> src_var.<span class="syntax-function">is_built_in</span>():
+				blackboard[i] = src_var
+
+	<span class="syntax-function">set_agent</span>(agent)
+	_resolved_nodes_cache.<span class="syntax-function">clear</span>()
+	<span class="syntax-function">_rebuild_blackboard_map</span>()</code></pre>
+        </div>
+
+        <h3>Dynamic Inspector Overrides &amp; O(1) NodePath Caching</h3>
+        <p>
+          Any <code>BlackboardVariable</code> marked <code>export_variable = true</code> is dynamically exposed on the <code>BehaviorAgent</code> Inspector via <code>_get_property_list()</code> under <code>overridable_blackboard_properties/&lt;name&gt;</code> (alongside the dynamically generated <code>starting_point</code> enum built from every <code>AccessPointNode</code>'s label). At startup, <code>BehaviorAgent._ready()</code> converts any Inspector-assigned relative <code>NodePath</code> into an absolute SceneTree path before injecting it into the agent's cloned Blackboard:
+        </p>
+
+        <div class="code-block">
+          <div class="code-label">addons/BeGraph/Classes/misc/BehaviorAgent.gd</div>
+          <pre><code><span class="syntax-keyword">for</span> p <span class="syntax-keyword">in</span> bb_props:
+	<span class="syntax-keyword">var</span> v = <span class="syntax-function">get</span>(p)
+	<span class="syntax-keyword">if</span> v == <span class="syntax-keyword">null</span>: <span class="syntax-keyword">continue</span>
+
+	<span class="syntax-comment"># Normalize relative Inspector NodePaths into absolute paths for O(1) cache lookup</span>
+	<span class="syntax-keyword">if</span> v <span class="syntax-keyword">is</span> NodePath <span class="syntax-keyword">and</span> !v.<span class="syntax-function">is_absolute</span>() <span class="syntax-keyword">and</span> !v == ^<span class="syntax-string">""</span>:
+		v = <span class="syntax-function">get_node</span>(v).<span class="syntax-function">get_path</span>()
+	<span class="syntax-function">set_blackboard_property</span>(p, v)</code></pre>
+        </div>
+
+        <p>
+          When any node calls <code>eval(&amp;"target", true)</code>, <code>_resolve_node()</code> checks <code>graph._resolved_nodes_cache[path]</code> (a <code>Dictionary[NodePath, WeakRef]</code>) first — validating <code>is_instance_valid()</code> and avoiding repeated SceneTree traversals every frame. Combined with <code>BehaviorAgent.tick_interval</code> (throttling execution to every <em>n</em>-th frame) and selectable <code>IDLE</code>, <code>PHYSICS</code>, or <code>MANUAL</code> ticking (with automatic <code>Time.get_ticks_msec()</code> delta fallback), a single graph cleanly scales across crowds of heterogeneous actors.
+        </p>
+
+        <h3>Cycle-Safe Branch Preemption: <code>abort_running()</code></h3>
+        <p>
+          In reactive AI, a higher-priority branch in a <code>Selector</code>, memoryless <code>Sequence</code>, <code>ConditionNode</code>, or finishing <code>Parallel</code> can preempt a branch that was still <code>RUNNING</code> on the previous frame (such as an active <code>Move</code> or <code>Rotate Node</code> actuator). Without explicit teardown, lingering velocity or timers cause runaway inertia bugs. BeGraph propagates <code>abort_running(visited: Dictionary)</code> downstream — using a <code>visited</code> set to stay completely safe even on cyclic graphs — forcing active nodes into <code>Status.FAILURE</code>, invoking <code>on_end(Status.FAILURE)</code>, resetting decorator timers, and notifying composites via <code>_on_abort_running()</code>.
+        </p>
+
+        <!-- 4. DECORATORS, FRAMES & SUBGRAPHS -->
+        <h2 id="composition-features">Built-In Decorators, Executable Sequence Frames &amp; Subgraphs</h2>
+
+        <h3>Canvas-Clean Inline Decorators</h3>
+        <p>
+          Classic Behavior Trees wrap every decorated leaf inside extra parent boxes, quickly doubling graph height. BeGraph instead stores a compact <code>decorator: Dictionary</code> directly on <code>BehaviorNode</code>, edited via an expandable <code>Tree</code> widget toggled from each node's titlebar star button. Seven built-in decorators — <code>inverter</code>, <code>force</code>, <code>repeater</code> (Times / Until Success / Until Failure + <code>between_delay</code>), <code>time_limit</code> (Abort or Let Run), <code>cooldown</code> (Always or On Success), <code>delay</code> (Before or After), and <code>condition</code> (Blackboard bool guard) — route transparently through <code>_tick_with_decorator()</code> while deliberately letting <code>Status.ERROR</code> pass unmasked so genuine runtime aborts are never silently swallowed.
+        </p>
+
+        <h3>Executable Sequence Frames (<code>BehaviorFrame</code>)</h3>
+        <p>
+          Visual frames are indispensable for annotating large graphs, and Unity Behavior's stacked action blocks showed how readable implicit linear sequences can be. Rather than inventing a second container primitive, <code>BehaviorFrame</code> extends <code>BehaviorNode</code> itself and adds two checkboxes to Godot's native <code>GraphFrame</code> topbar: <strong>Sequence</strong> and <strong>Memory</strong>.
+        </p>
+        <p>
+          During <code>setup_sequence()</code>, <code>compute_sequence_order()</code> derives a deterministic node order by traversing internal connections from external-entry roots first and breaking ties spatially (top-to-bottom, left-to-right). It then strips intra-frame linear targets from <code>_next_ref</code> and attaches a weak reference back to the frame on the first node — so whenever an external wire ticks the entry node, <code>do_tick()</code> seamlessly hands control to <code>BehaviorFrame.tick_sequence()</code>:
+        </p>
+
+        <div class="code-block">
+          <div class="code-label">addons/BeGraph/Classes/misc/BehaviorFrame.gd</div>
+          <pre><code><span class="syntax-keyword">func</span> <span class="syntax-function">tick_sequence</span>(delta: float) -&gt; Status:
+	<span class="syntax-keyword">var</span> count : int = _sequence_nodes.<span class="syntax-function">size</span>()
+	<span class="syntax-keyword">if</span> count == <span class="syntax-number">0</span>: <span class="syntax-keyword">return</span> Status.SUCCESS
+
+	<span class="syntax-keyword">if not</span> memory <span class="syntax-keyword">or</span> _position &gt;= count:
+		_position = <span class="syntax-number">0</span>
+
+	_is_ticking_sequence = <span class="syntax-keyword">true</span>
+	<span class="syntax-keyword">var</span> i : int = _position
+	<span class="syntax-keyword">while</span> i &lt; count:
+		<span class="syntax-keyword">var</span> status : Status = _sequence_nodes[i].<span class="syntax-function">do_tick</span>(delta)
+		<span class="syntax-keyword">match</span> status:
+			Status.RUNNING:
+				<span class="syntax-function">_abort_previous_running</span>(i)
+				<span class="syntax-keyword">return</span> <span class="syntax-function">_finish_sequence_tick</span>(Status.RUNNING, i, i <span class="syntax-keyword">if</span> memory <span class="syntax-keyword">else</span> <span class="syntax-number">0</span>)
+			Status.FAILURE, Status.ERROR:
+				<span class="syntax-function">_abort_previous_running</span>(i)
+				<span class="syntax-keyword">return</span> <span class="syntax-function">_finish_sequence_tick</span>(status)
+			Status.SUCCESS:
+				<span class="syntax-keyword">if</span> _last_running_idx == i: _last_running_idx = -<span class="syntax-number">1</span>
+		i += <span class="syntax-number">1</span>
+
+	<span class="syntax-keyword">return</span> <span class="syntax-function">_finish_sequence_tick</span>(Status.SUCCESS)</code></pre>
+        </div>
+
+        <h3>Cached Dynamic Subgraphs &amp; True Blackboard Sharing</h3>
+        <div class="split-grid" style="--col-left: 56%; --col-right: 38%;">
+          <div class="split-col">
+            <p>
+              Alongside static <em>Embed Graph</em> (which copies another graph's nodes into a titled frame with freshly generated unique names), <code>Run Subgraph</code> executes an external <code>BehaviorGraph</code> dynamically at runtime.
+            </p>
+            <p>
+              To avoid paying <code>duplicate_deep()</code> on every re-entry, <code>Run Subgraph</code> caches the instantiated runtime subgraph keyed by <code>[source_resource, access_point]</code> and merely resets each child's <code>last_status = -1</code> on subsequent passes. A metadata depth counter enforces <code>MAX_DEPTH = 16</code> against accidental mutual recursion, and when <code>share_blackboard</code> is enabled, <code>_share_blackboard()</code> swaps matching <code>BlackboardVariable</code> object references directly — enabling live, two-way state mutation between parent and child graphs.
+            </p>
+          </div>
+          <div class="split-col">
+            <figure class="post-screenshot">
+              <img src="../assets/begraph/run_subgraph_node.png" alt="Run Subgraph node configured with subgraph asset, access point, and blackboard sharing">
+              <figcaption><code>Run Subgraph</code> referencing an external graph, target Access Point, and live Blackboard sharing.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <!-- 5. REAL-TIME DELTA TELEMETRY -->
+        <h2 id="live-telemetry">Real-Time Delta Telemetry &amp; Dual-Mode Debugger</h2>
+        <p>
+          In Godot, the running game and the editor live in <strong>two separate OS processes</strong>. That ruled out passing live <code>BehaviorGraph</code> object references straight to an editor dock. Instead, BeGraph splits visualization cleanly into a shared, strictly read-only <code>BehaviorGraphDebugGraph</code> canvas supporting two backends:
+        </p>
+        <ul>
+          <li><strong>Cross-Process Data-Driven Mode (Editor Debugger Tab):</strong> Registered via <code>add_autoload_singleton()</code> and <code>add_debugger_plugin()</code>. On the game side, <code>BehaviorGraphDebugBridge</code> discovers every active agent via <code>BehaviorAgent.DEBUG_GROUP</code>. If no debugger is attached (e.g., an exported release build), it disables itself immediately at zero runtime cost.</li>
+          <li><strong>Same-Process Direct Mode (<kbd>F3</kbd> Runtime Overlay):</strong> Enabled via <code>ProjectSettings</code> (with configurable hotkey), letting developers inspect live graphs and Blackboards directly inside the game viewport with zero IPC latency.</li>
+        </ul>
+        <p>
+          To keep cross-process IPC lightweight regardless of graph complexity or agent count, <code>BehaviorGraphDebugBridge</code> sends each agent's full graph topology <strong>once</strong>, then broadcasts only changed node timestamps, mutated bound properties, and modified Blackboard keys over <code>EngineDebugger.send_message()</code>:
+        </p>
+
+        <div class="code-block">
+          <div class="code-label">addons/BeGraph/Debug/BehaviorGraphDebugBridge.gd</div>
+          <pre><code><span class="syntax-keyword">func</span> <span class="syntax-function">_send_status_delta</span>(path: String, graph: BehaviorGraph) -&gt; void:
+	<span class="syntax-keyword">var</span> last : Dictionary = _last_sent_tick_time[path]
+	<span class="syntax-keyword">var</span> deltas : Array = []
+	<span class="syntax-keyword">for</span> node <span class="syntax-keyword">in</span> graph.nodes.<span class="syntax-function">values</span>():
+		<span class="syntax-keyword">if</span> node.last_tick_time == -<span class="syntax-number">1</span>: <span class="syntax-keyword">continue</span>
+		<span class="syntax-keyword">var</span> key : StringName = node.resource_name
+		<span class="syntax-keyword">if</span> last.<span class="syntax-function">get</span>(key, -<span class="syntax-number">1</span>) != node.last_tick_time:
+			deltas.<span class="syntax-function">append</span>([<span class="syntax-function">String</span>(key), node.last_status, node.last_ticked_condition])
+			last[key] = node.last_tick_time
+
+	<span class="syntax-keyword">if</span> deltas.<span class="syntax-function">size</span>() &gt; <span class="syntax-number">0</span>:
+		EngineDebugger.<span class="syntax-function">send_message</span>(BG.Protocol.STATUS, [path, deltas])</code></pre>
+        </div>
+
+        <p>
+          On the receiving side, each <code>BehaviorGraphDebugNode</code> tints its input/output slots with status colors (green/red/yellow) and smoothly interpolates them back toward the category's idle color over <code>FADE_DURATION</code> seconds. Because Godot's <code>GraphEdit</code> automatically renders Bézier wires as a gradient between connected port colors, active execution trails light up and fade organically across the canvas with zero custom wire-drawing shaders.
+        </p>
+
+        <figure class="post-screenshot">
+          <img src="../assets/begraph/in_game_runtime_overlay.png" alt="Same-process F3 in-game runtime debug overlay inspecting Sentry agent">
+          <figcaption>Same-process <kbd>F3</kbd> in-game debug overlay observing a live <code>BehaviorGraph</code> instance alongside its read-only Blackboard readout.</figcaption>
+        </figure>
+
+        <!-- 6. APPENDIX A: VALIDATION GYMS & AI EXPERIMENT -->
+        <h2 id="validation-and-appendix">Empirical Validation &amp; Experimental AI-Assisted Workflow (Appendix A)</h2>
+        <p>
+          To validate BeGraph beyond toy unit tests, I built a playable validation suite spanning <strong>10 stations across two interactive arenas</strong> — <code>gym_2d.tscn</code> (Waypoint Patrol, RayCast2D Sentry, Navigation2D Tag Arena, Stealth FOV, Ambient Tweens) and <code>gym_3d.tscn</code> (3D Elevation Patrol, Spatial Occlusion Sentry, Jolt Telekinetic Physics, Aerial Drone Orbit, and Parallel Acrobat Jump &amp; Squash).
+        </p>
+
+        <div class="doc-shots">
+          <img src="../assets/begraph/gym_2d_station_4_fov.png" alt="Gym 2D Station 4 Stealth and Field of View cone detecting player">
+          <img src="../assets/begraph/gym_3d_station_5_acrobat.png" alt="Gym 3D Station 5 Acrobat Jump and Squash Mechanics arena">
+        </div>
+        <p class="doc-caption">Left: Gym 2D Station 4 (Stealth &amp; Field of View switching between continuous sweep and target tracking). Right: Gym 3D Station 5 (comparing Sequential vs. Parallel jump-and-roll concurrency converging on a shared squash landing).</p>
+
+        <h3>What the 10 Gym Stations Validated</h3>
+        <ul>
+          <li><strong>Zero-Overhead Multi-Access Instantiation:</strong> Stations like 2D Patrol, Sentry, Tag, 3D Physics, and 3D Acrobat run 2–4 distinct AI archetypes from a single <code>.tres</code> graph asset by switching <code>BehaviorAgent.starting_point</code> — proving zero resource duplication on disk.</li>
+          <li><strong>Polymorphic Convergence &amp; Anti-Dithering:</strong> Merging independent branches into shared completion Sequence Frames cut node counts dramatically, while pairing memory-enabled sequences with async <code>Wait</code> grace periods prevented frame-by-frame (16 ms) boundary thrashing in the Tag and Sentry arenas.</li>
+          <li><strong>Preemption Safety on Physical Actuators:</strong> Interrupting continuous nodes like <code>Navigate To</code>, <code>Rotate Node</code>, and Jolt <code>Apply Impulse</code> routines verified that <code>on_end()</code> velocity resets reliably prevented runaway momentum when priority branches took over.</li>
+        </ul>
+
+        <h3>Appendix A: An Experiment in Human-Guided AI Assistance</h3>
+        <p>
+          In Appendix A of my thesis — titled <em>"Why use your hands when you can use a plow?"</em> — I deliberately documented an experiment in using both generative and agentic AI tools to amplify a solo thesis developer's throughput without surrendering architectural ownership:
+        </p>
+        <ul>
+          <li><strong>Repository-Aware Code Review &amp; Leaf Scaffolding (Claude):</strong> Connected directly to the BeGraph GitHub repository via Projects, generative AI assisted with refactoring proposals, guard-clause boilerplate, documentation drafting, and stamping out simpler leaf nodes strictly conforming to the hand-authored architectural templates (<code>BehaviorNode</code>, <code>Distance</code>, <code>Patrol</code>).</li>
+          <li><strong>Guided Two-Phase Validation Suite (Antigravity):</strong> Rather than giving an autonomous agent free rein over the project, I split Gym creation into two strictly controlled stages: first synthesizing a Markdown <em>production plan</em> defining all 10 2D/3D stations and architectural goals before any scene file was touched, followed by iterative implementation and hands-on debugging.</li>
+        </ul>
+
+        <h3>Post-Mortem: Why "Proxy Nodes" Were Cut During Gym Stress-Testing</h3>
+        <p>
+          The real payoff of building full interactive Gyms showed up during the second bugfix phase, when a feature I had originally designed — <strong>Proxy Nodes</strong> — hit an irreconcilable Godot Engine constraint. The idea was to expose scene-root mirror nodes whose Inspector fields would forward exported Blackboard variables (including external <code>NodePath</code>s) directly to a child <code>BehaviorAgent</code> without toggling <em>Editable Children</em>.
+        </p>
+        <p>
+          Under real multi-station scene instantiation, however, Godot's bottom-up <code>_ready()</code> execution order meant that when a Proxy Node attempted to resolve sibling or external target paths during initialization, those target nodes were not yet instantiated in the active SceneTree, silently resolving to <code>null</code>. Cutting Proxy Nodes early left BeGraph with a much simpler, rock-solid two-path contract: assign internal hierarchy <code>NodePath</code>s directly in the Inspector (or via <em>Editable Children</em>), and inject external cross-scene references explicitly via <code>agent.set_blackboard_property(&amp;"target", node.get_path())</code>.
+        </p>
+
+        <!-- 7. TRADE-OFFS & ROADMAP -->
+        <h2 id="tradeoffs-and-roadmap">Architectural Trade-Offs &amp; Post-1.0 Roadmap</h2>
+        <p>
+          Shipping v1.0 also surfaced clear trade-offs inherent to open directed graphs and Godot's built-in <code>GraphEdit</code> controls:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Limitation in v1.0</th>
+                <th>Root Cause</th>
+                <th>Planned Post-1.0 Solution</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Synchronous infinite-loop risk</td>
+                <td>Open graph topology allows closed cycles with no asynchronous (<code>RUNNING</code>) node inside them, hanging the main thread on a single tick.</td>
+                <td>Per-tick visited/iteration cycle guard with graceful <code>Status.ERROR</code> abort &amp; editor warning badge.</td>
+              </tr>
+              <tr>
+                <td>Horizontal-only graph layout</td>
+                <td>Godot's native <code>GraphNode</code> slots are fixed to left/right edges, preventing Unity-style top-to-bottom trees.</td>
+                <td>Custom <code>GraphElement</code> / node renderer supporting both horizontal and vertical slot orientations.</td>
+              </tr>
+              <tr>
+                <td>Inline text wrapping quirks</td>
+                <td>Composing natural-language labels alongside native <code>EditorProperty</code> widgets inside Godot containers has layout constraints.</td>
+                <td>Dedicated lightweight inline variable editors tailored for rich natural-language flow rows.</td>
+              </tr>
+              <tr>
+                <td>Binary / static branching only</td>
+                <td>Current decision nodes rely on deterministic conditions or fixed probabilities (<code>Chance</code>, <code>Random Selector</code>).</td>
+                <td><strong>Utility AI</strong> decision nodes driven by dynamic response curves over agent state (health, distance, hunger, threat).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="doc-note">
+          <strong>Explore the plugin &amp; source code:</strong> Visit the
+          <a href="../projects/begraph.html">BeGraph Project Showcase</a>, browse the MIT-licensed repository on
+          <a href="https://github.com/Drioh/BeGraph" target="_blank" rel="noopener">GitHub</a>, or install it directly from the
+          <a href="https://store.godotengine.org/asset/dario-romano/begraph/" target="_blank" rel="noopener">Godot Asset Store</a>.
+        </p>
+
+        <div class="post-end">
+          <a class="journal-link" href="../journal.html">← Back to all journals</a>
+        </div>
+
+      </div>
+    </article>
+  </main>
+
+  <!-- ======================================================================
+       FOOTER
+       ====================================================================== -->
+  <footer class="footer">
+    <p class="footer-text">© 2026 Dario Romano</p>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <script src="../script.js"></script>
+</body>
+</html>

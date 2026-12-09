@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Journal — Dario Romano</title>
+
+  <!-- Preload local Allo Variable font (fully rounded) -->
+  <link rel="preload" href="fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Load Raleway (Bold 700-900 upright & italic) for all headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet">
+
+  <!-- Shared Portfolio Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="personal-site journal-page noisy">
+
+  <!-- Vertical full-height name on the left edge -->
+  <div class="side-name" aria-hidden="true">Dario Romano</div>
+
+  <!-- ======================================================================
+       TOP NOTCH NAVIGATION (Main pages only: Home, Projects, Journal)
+       ====================================================================== -->
+  <nav class="page-tabs" aria-label="Main navigation">
+    <a href="index.html">Home</a>
+    <a href="projects.html">Projects</a>
+    <a href="journal.html" aria-current="page">Journal</a>
+  </nav>
+
+  <main>
+    <!-- ====================================================================
+         PAGE HEADER
+         ==================================================================== -->
+    <header class="hero hero-page">
+      <p class="hero-greeting">Notes &amp; Breakdowns</p>
+      <h1 class="hero-title">My Journal</h1>
+      <p class="hero-subtitle">
+        Technical breakdowns, Godot editor tooling &amp; AI systems, shader studies, Unreal Engine 5 Technical Art pipelines, and architecture notes documenting how I design and optimize systems under the hood.
+      </p>
+    </header>
+
+    <!-- ====================================================================
+         JOURNAL ENTRIES LIST (Ordered newest first)
+         Duplicate <article class="journal-entry"> to add a new journal post
+         ==================================================================== -->
+    <section class="section journal-entries">
+
+      <!-- Journal Entry 1 (December 2026): BeGraph -->
+      <article class="journal-entry">
+        <div class="entry-meta">
+          <time datetime="2026-12-01">December 2026</time> • Master's Thesis Technical Deep Dive • Godot 4.7 / GDScript
+        </div>
+        <h2 class="entry-title">
+          <a href="journals/begraph-devlog.html">
+            Architecting BeGraph: Resource-Driven Behavior Graphs, Runtime Isolation &amp; Live Delta Telemetry in Godot 4
+          </a>
+        </h2>
+        <p class="journal-copy">
+          A code-level deep dive into my Master's Thesis plugin built in collaboration with W4 Games — covering declarative <code>@export_custom</code> node authoring, deep-duplicated runtime isolation with shared external Blackboards, executable Sequence Frames, delta-encoded <code>EngineDebugger</code> telemetry, and the 10-station 2D/3D validation Gyms.
+        </p>
+        <a class="journal-link" href="journals/begraph-devlog.html">
+          Read breakdown <span>↗</span>
+        </a>
+      </article>
+
+      <!-- Journal Entry 2 (2026): UE5 Alpine Environment -->
+      <article class="journal-entry">
+        <div class="entry-meta">
+          <time datetime="2026-06-05">2026</time> • Technical Art Breakdown • Unreal Engine 5.7
+        </div>
+        <h2 class="entry-title">
+          <a href="journals/ue5-alpine-environment-devlog.html">
+            Building a Living UE5.7 Valley: World-Space Modularity, Day/Night Blueprint &amp; Light-Emitting Niagara Particles
+          </a>
+        </h2>
+        <p class="journal-copy">
+          How I engineered seamless world-space modular interiors, calibrated atmospheric Mie Scattering, automated dusk-to-dawn lamp switching via Blueprint, and lit a moonlit poppy meadow with drifting Niagara particle lights.
+        </p>
+        <a class="journal-link" href="journals/ue5-alpine-environment-devlog.html">
+          Read breakdown <span>↗</span>
+        </a>
+      </article>
+
+      <!-- Journal Entry 2 (2026): UE5 MetaHuman Cutscene -->
+      <article class="journal-entry">
+        <div class="entry-meta">
+          <time datetime="2026-05-28">2026</time> • Technical Art Breakdown • Unreal Engine 5.7
+        </div>
+        <h2 class="entry-title">
+          <a href="journals/ue5-metahuman-cutscene-devlog.html">
+            Building a MetaHuman Cutscene in UE5.7: Multi-Camera Sequencer, AI Mocap Cleanup &amp; Mesh Masking
+          </a>
+        </h2>
+        <p class="journal-copy">
+          A technical post-mortem on orchestrating 5 CineCameras in MasterSequence, benchmarking Cartwheel vs. Quickmagic and RADiCAL, fixing raw mocap with non-destructive Additive Tracks, and eliminating cloth clipping via MetaHuman Mesh Masking.
+        </p>
+        <a class="journal-link" href="journals/ue5-metahuman-cutscene-devlog.html">
+          Read breakdown <span>↗</span>
+        </a>
+      </article>
+
+      <!-- Journal Entry 3 (2026): 3D Gaussian Splatting in UE5 -->
+      <article class="journal-entry">
+        <div class="entry-meta">
+          <time datetime="2026-06-12">2026</time> • Real-Time Rendering R&amp;D • Unreal Engine 5.5 / 5.7
+        </div>
+        <h2 class="entry-title">
+          <a href="journals/ue5-gaussian-splatting-devlog.html">
+            3D Gaussian Splatting in Unreal Engine 5: Cloud vs. Local Training, XV3dGS &amp; NanoGS
+          </a>
+        </h2>
+        <p class="journal-copy">
+          Lessons learned from reconstructing a real-world brick loft across Luma AI, Vid2Scene, local XV3DTools training, UE 5.5 XV3dGS, UE 5.7 NanoGS, and traditional photogrammetry — covering capture length, floaters, relighting limits, and plugin portability.
+        </p>
+        <a class="journal-link" href="journals/ue5-gaussian-splatting-devlog.html">
+          Read breakdown <span>↗</span>
+        </a>
+      </article>
+
+      <!-- Journal Entry 4 (2025): The Forbidden Sorcery -->
+      <article class="journal-entry">
+        <div class="entry-meta">
+          <time datetime="2025-09-10">September 2025</time> • Technical Breakdown • Unity 6 / URP
+        </div>
+        <h2 class="entry-title">
+          <a href="journals/the-forbidden-sorcery-devlog.html">
+            Engineering The Forbidden Sorcery: Boss AI, Behavior Graphs, Custom Shaders &amp; UI
+          </a>
+        </h2>
+        <p class="journal-copy">
+          A code-level deep dive into attack-slot arbitration with Unity Behavior Graph, King Randal II's positional AI and 70% homing projectiles, custom URP Ring and Fresnel Barrier shaders, and the flame-driven Boss Health Bar.
+        </p>
+        <a class="journal-link" href="journals/the-forbidden-sorcery-devlog.html">
+          Read breakdown <span>↗</span>
+        </a>
+      </article>
+
+      <!-- Journal Entry 5 (2025): Domande? -->
+      <article class="journal-entry">
+        <div class="entry-meta">
+          <time datetime="2025-02-20">February 2025</time> • Technical Breakdown • Unity 6 / URP
+        </div>
+        <h2 class="entry-title">
+          <a href="journals/domande-devlog.html">
+            Inside Domande?: Diegetic 3D Dialogues, Custom Shaders &amp; a 1,000-Codon DNA Cloud
+          </a>
+        </h2>
+        <p class="journal-copy">
+          A code-level walkthrough of how I built a spatial ScriptableObject dialogue engine, hand-written HLSL screen-space portals, DOTween-driven Voronoi caustics, and an area-uniform cloud of 1,000 orbiting DNA codons in Unity 6 URP.
+        </p>
+        <a class="journal-link" href="journals/domande-devlog.html">
+          Read breakdown <span>↗</span>
+        </a>
+      </article>
+
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       FOOTER
+       ====================================================================== -->
+  <footer class="footer">
+    <p class="footer-text">© 2026 Dario Romano</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

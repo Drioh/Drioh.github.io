@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Projects — Dario Romano</title>
+
+  <!-- Preload local Allo Variable font (fully rounded) -->
+  <link rel="preload" href="fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Load Raleway (Bold 700-900 upright & italic) for all headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet">
+
+  <!-- Shared Portfolio Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="personal-site docs-page noisy">
+
+  <!-- Vertical full-height name on the left edge -->
+  <div class="side-name" aria-hidden="true">Dario Romano</div>
+
+  <!--TOP NOTCH NAVIGATION-->
+  <nav class="page-tabs" aria-label="Main navigation">
+    <a href="index.html">Home</a>
+    <a href="projects.html" aria-current="page">Projects</a>
+    <a href="journal.html">Journal</a>
+  </nav>
+
+  <main>
+    <!-- PAGE HEADER -->
+    <header class="hero hero-page">
+      <p class="hero-greeting">Selected Work</p>
+      <h1 class="hero-title">Projects</h1>
+      <p class="hero-subtitle">
+        Selected games, Godot editor tooling &amp; AI systems, real-time Unreal Engine 5 environments, cinematics, 3D Gaussian Splatting R&amp;D, and custom graphics pipelines.
+      </p>
+    </header>
+
+    <!-- PROJECTS LIST -->
+    <section class="section journal-entries">
+
+      <article class="journal-entry doc-card">
+        <a class="doc-card-media" href="projects/begraph.html">
+          <video src="assets/begraph/begraph_demo.webm" poster="assets/begraph/begraph_hero_banner.png" muted loop playsinline preload="metadata"></video>
+        </a>
+        <div class="entry-meta">
+          <time datetime="2026-12-01">December 2026</time> • Master's Thesis &amp; Open-Source Plugin • Politecnico di Torino × W4 Games
+        </div>
+        <h2 class="entry-title">
+          <a href="projects/begraph.html">
+            BeGraph
+          </a>
+        </h2>
+        <p class="journal-copy">
+          An open-source, resource-driven visual Behavior Graph plugin for Godot 4 developed for my Master's Thesis in collaboration with W4 Games. Features 116 behavior nodes, a reactive drag-and-drop Blackboard, inline decorators, executable Sequence Frames, live debugging, and both a 2D and a 3D validation Gym levels.
+        </p>
+        <div class="personal-socials" style="margin-top: 4px;">
+          <a class="journal-link" href="projects/begraph.html">
+            Open project <span>↗</span>
+          </a>
+          <a class="journal-link" href="journals/begraph-devlog.html">
+            Technical deep dive <span>↗</span>
+          </a>
+          <a class="journal-link" href="https://github.com/Drioh/BeGraph" target="_blank" rel="noopener">
+            GitHub <span>↗</span>
+          </a>
+          <a class="journal-link" href="https://store.godotengine.org/asset/dario-romano/begraph/" target="_blank" rel="noopener">
+            Godot Asset Store <span>↗</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="journal-entry doc-card">
+        <a class="doc-card-media" href="projects/ue5-alpine-environment.html">
+          <video src="assets/ue5-environment/env_overview.webm" poster="assets/ue5-environment/env_night_after.png" muted loop playsinline preload="metadata"></video>
+        </a>
+        <div class="entry-meta">
+          <time datetime="2026-06-01">2026</time> • Real-Time Environment &amp; Lighting • Politecnico di Torino
+        </div>
+        <h2 class="entry-title">
+          <a href="projects/ue5-alpine-environment.html">
+            Alpine Valley Environment &amp; Night Niagara VFX
+          </a>
+        </h2>
+        <p class="journal-copy">
+          A stylized-realistic Unreal Engine 5.7 valley and modular rural house. I authored the house interior look-dev and world-space texturing, atmospheric lighting, a Blueprint-driven day/night cycle with automatic lamp switching, and light-emitting Niagara night particles.
+        </p>
+        <div class="personal-socials" style="margin-top: 4px;">
+          <a class="journal-link" href="projects/ue5-alpine-environment.html">
+            Open project <span>↗</span>
+          </a>
+          <a class="journal-link" href="journals/ue5-alpine-environment-devlog.html">
+            Technical deep dive <span>↗</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="journal-entry doc-card">
+        <a class="doc-card-media" href="projects/ue5-metahuman-cutscene.html">
+          <video src="assets/ue5-cutscene/cutscene_v2.webm" poster="assets/ue5-cutscene/cutscene_cam3_dario.png" muted loop playsinline preload="metadata"></video>
+        </a>
+        <div class="entry-meta">
+          <time datetime="2026-05-25">2026</time> • Real-Time Cinematics &amp; Virtual Humans • Politecnico di Torino
+        </div>
+        <h2 class="entry-title">
+          <a href="projects/ue5-metahuman-cutscene.html">
+            MetaHuman Cutscene: Sequencer, AI Mocap &amp; Mesh Masking
+          </a>
+        </h2>
+        <p class="journal-copy">
+          A real-time Unreal Engine 5.7 cinematic starring 3D-scanned MetaHuman digital twins. I handled the 5-camera Sequencer setup and keyframing, Cartwheel AI body mocap pipeline, non-destructive additive animation cleanup, and MetaHuman body mesh masking.
+        </p>
+        <div class="personal-socials" style="margin-top: 4px;">
+          <a class="journal-link" href="projects/ue5-metahuman-cutscene.html">
+            Open project <span>↗</span>
+          </a>
+          <a class="journal-link" href="journals/ue5-metahuman-cutscene-devlog.html">
+            Technical deep dive <span>↗</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="journal-entry doc-card">
+        <a class="doc-card-media" href="projects/ue5-gaussian-splatting.html">
+          <video src="assets/ue5-gaussian/gs_comparison.webm" poster="assets/ue5-gaussian/gs_compare_luma.jpg" muted loop playsinline preload="metadata"></video>
+        </a>
+        <div class="entry-meta">
+          <time datetime="2026-06-10">2026</time> • Real-Time Capture &amp; Rendering R&amp;D • Politecnico di Torino
+        </div>
+        <h2 class="entry-title">
+          <a href="projects/ue5-gaussian-splatting.html">
+            Real-Time 3D Gaussian Splatting in Unreal Engine 5
+          </a>
+        </h2>
+        <p class="journal-copy">
+          A multi-pipeline Technical Art benchmark comparing Luma AI, Vid2Scene, local XV3DTools training, UE 5.5 XV3dGS, and UE 5.7 NanoGS against traditional photogrammetry on a complex real-world loft interior.
+        </p>
+        <div class="personal-socials" style="margin-top: 4px;">
+          <a class="journal-link" href="projects/ue5-gaussian-splatting.html">
+            Open project <span>↗</span>
+          </a>
+          <a class="journal-link" href="journals/ue5-gaussian-splatting-devlog.html">
+            Technical deep dive <span>↗</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="journal-entry doc-card">
+        <a class="doc-card-media" href="projects/the-forbidden-sorcery.html">
+          <video src="assets/forbidden-sorcery/video.webm" poster="assets/forbidden-sorcery/sorcery_king_randal_boss.png" muted loop playsinline preload="metadata"></video>
+        </a>
+        <div class="entry-meta">
+          <time datetime="2025-09-04">September 2025</time> • First-Person Dark Fantasy Action • Politecnico di Torino
+        </div>
+        <h2 class="entry-title">
+          <a href="projects/the-forbidden-sorcery.html">
+            The Forbidden Sorcery
+          </a>
+        </h2>
+        <p class="journal-copy">
+          A dark-fantasy first-person action-adventure prototype built in Unity 6 URP. I authored the enemy and final boss AI &amp; attacks (Unity Behavior Graph &amp; PrimeTween), the custom Ring and Fresnel Barrier shaders, the UI Toolkit / uGUI interface, and the original soundtrack.
+        </p>
+        <div class="personal-socials" style="margin-top: 4px;">
+          <a class="journal-link" href="projects/the-forbidden-sorcery.html">
+            Open project <span>↗</span>
+          </a>
+          <a class="journal-link" href="https://nicklaj.itch.io/the-forbidden-sorcery" target="_blank" rel="noopener">
+            Play on itch.io <span>↗</span>
+          </a>
+        </div>
+      </article>
+
+      <article class="journal-entry doc-card">
+        <a class="doc-card-media" href="projects/domande.html">
+          <video src="assets/domande/video.webm" poster="assets/domande/domande_floating_man.png" muted loop playsinline preload="metadata"></video>
+        </a>
+        <div class="entry-meta">
+          <time datetime="2025-02-14">February 2025</time> • Narrative Serious Game • Politecnico di Torino
+        </div>
+        <h2 class="entry-title">
+          <a href="projects/domande.html">
+            Domande?
+          </a>
+        </h2>
+        <p class="journal-copy">
+          A surreal first-person philosophical experience built in Unity 6 URP. I served as Main Programmer, Narrative Writer, and Technical Artist — architecting the 3D diegetic dialogue system, custom Voronoi caustics and screen-space portal shaders, and a procedural 1,000-codon orbiting DNA cloud.
+        </p>
+        <div class="personal-socials" style="margin-top: 4px;">
+          <a class="journal-link" href="projects/domande.html">
+            Open project <span>↗</span>
+          </a>
+          <a class="journal-link" href="https://nicklaj.itch.io/domande" target="_blank" rel="noopener">
+            Play on itch.io <span>↗</span>
+          </a>
+          <a class="journal-link" href="https://github.com/xNicklaj/Poli-VR24-Gruppo-2" target="_blank" rel="noopener">
+            GitHub <span>↗</span>
+          </a>
+        </div>
+      </article>
+
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <p class="footer-text">© 2026 Dario Romano</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

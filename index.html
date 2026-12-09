@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dario Romano — Game Dev & Tech Artist</title>
+
+  <!-- Preload local Allo Variable font (fully rounded) -->
+  <link rel="preload" href="fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Load Raleway (Bold 700-900 Italic) for all headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet">
+
+  <!-- Shared Portfolio Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="personal-site noisy">
+
+  <!-- Vertical full-height name on the left edge -->
+  <div class="side-name" aria-hidden="true">Dario Romano</div>
+
+  <!-- ======================================================================
+       TOP NOTCH NAVIGATION (Main pages only: Home, Projects, Journal)
+       ====================================================================== -->
+  <nav class="page-tabs" aria-label="Main navigation">
+    <a href="index.html" aria-current="page">Home</a>
+    <a href="projects.html">Projects</a>
+    <a href="journal.html">Journal</a>
+  </nav>
+
+  <main>
+    <!-- ====================================================================
+         HERO BANNER (Squircle Avatar on Left + Name & Lorem Ipsum on Right)
+         The total height of Name + description is constrained to the squircle.
+         ==================================================================== -->
+    <header class="hero hero-split" id="hero">
+      <div class="hero-squircle">
+        <img src="assets/avatar.jpg" alt="Profile portrait">
+      </div>
+      <div class="hero-content">
+        <h1 class="hero-title">I'm Dario!</h1>
+        <p class="hero-subtitle">
+          Game Developer, Tool Developer &amp; Tech Artist<br>
+          Building real-time graphics, shaders, and editor tools that bridge engineering and art.
+        </p>
+      </div>
+    </header>
+
+    <section class="section" id="works-preview">
+      <div class="split-grid align-top" style="--col-left: 47%; --col-right: 47%;">
+        <div class="split-col">
+          <h1 class="section-title">Projects</h1>
+          <p class="journal-copy">
+            Selected games, custom editor tools, and real-time graphics work — from production pipelines to interactive prototypes.
+          </p>
+          <a class="journal-link" href="projects.html">
+            Browse projects <span>↗</span>
+          </a>
+        </div>
+        <div class="split-col">
+          <h1 class="section-title">Journal</h1>
+          <p class="journal-copy">
+            Technical breakdowns, shader studies, and architecture notes documenting how I design and optimize systems under the hood.
+          </p>
+          <a class="journal-link" href="journal.html">
+            Visit my journal <span>↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         ABOUT SECTION
+         ==================================================================== -->
+    <section class="section personal-about" id="about">
+      <h1 class="section-title">About Me</h1>
+      <p>
+        I'm Dario, a Cinema &amp; Media Engineering graduate from Politecnico di Torino working across <strong>Unity</strong>, <strong>Unreal Engine</strong>, and <strong>Godot</strong> at the intersection of software engineering and visual craft.
+      </p>
+      <p>
+        My engineering background lets me put code directly in service of art — whether that means writing real-time shaders, designing artist-friendly tools, or untangling technical bottlenecks so teams can ship better games faster.
+      </p>
+    </section>
+
+    <!-- ====================================================================
+         CONTACT & SOCIALS SECTION
+         ==================================================================== -->
+    <section class="section personal-contact" id="contact">
+      <h1 class="section-title">Get In Touch</h1>
+      <p>
+        Open to roles and collaborations in game development, tooling, and technical art. Reach out anytime — I'd love to hear about what you're building.
+      </p>
+      <div class="personal-socials">
+        <a class="journal-link" href="https://github.com/Drioh" target="_blank" rel="noopener">GitHub <span>↗</span></a>
+        <!-- <a class="journal-link" href="https://itch.io" target="_blank" rel="noopener">Itch.io <span>↗</span></a> -->
+        <!--<a class="journal-link" href="https://youtube.com" target="_blank" rel="noopener">YouTube <span>↗</span></a>-->
+        <!--<a class="journal-link" href="https://discord.com" target="_blank" rel="noopener">Discord <span>↗</span></a>-->
+        <a class="journal-link" href="https://bsky.app/profile/drioh.bsky.social" target="_blank" rel="noopener">BlueSky <span>↗</span></a>
+        <a class="journal-link" href="mailto:darioromano212@gmail.com">Email <span>↗</span></a>
+        <a class="journal-link" href="https://www.linkedin.com/in/dario-romano-448a6b39b/" target="_blank" rel="noopener">LinkedIn <span>↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       FOOTER
+       ====================================================================== -->
+  <footer class="footer">
+    <p class="footer-text">© 2026 Dario Romano</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

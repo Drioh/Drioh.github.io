@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UE5 MetaHuman Cutscene Pipeline: Sequencer, AI Mocap, Additive Tracks &amp; Mesh Masking — Journal — Dario Romano</title>
+
+  <!-- Preload local Allo Variable font (fully rounded) -->
+  <link rel="preload" href="../fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Load Raleway (Bold 700-900 upright & italic) for all headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet">
+
+  <!-- Shared Portfolio Stylesheet -->
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="personal-site noisy">
+
+  <!-- Entry page: no top notch; navigation lives in the sticky left sidebar -->
+  <main>
+    <article class="journal-post">
+
+      <!-- ==================================================================
+           LEFT SIDEBAR: "Back to journals" + Auto-populated Interactive ToC
+           ================================================================== -->
+      <aside class="post-sidebar">
+        <div class="post-sidebar-inner">
+          <nav class="post-breadcrumbs" aria-label="Breadcrumb">
+            <a href="../journal.html">← Back to journals</a>
+          </nav>
+
+          <details class="post-outline" open>
+            <summary>On this page</summary>
+            <!-- Auto-populated by script.js from .post-body h2 & h3 headings -->
+            <nav class="post-contents" aria-label="Article sections"></nav>
+          </details>
+        </div>
+      </aside>
+
+      <!-- ==================================================================
+           JOURNAL ENTRY HEADER
+           ================================================================== -->
+      <header class="post-header">
+        <p class="section-label">
+          <time datetime="2026-05-28">2026</time> • Technical Art Breakdown • Unreal Engine 5.7
+        </p>
+        <h1 class="post-title">
+          Building a MetaHuman Cutscene in UE5.7: Multi-Camera Sequencer, AI Mocap Cleanup &amp; Mesh Masking
+        </h1>
+        <p class="post-lede">
+          A technical post-mortem on orchestrating 5 CineCameras in MasterSequence, benchmarking monocular AI body mocap, fixing raw motion capture non-destructively with Additive Tracks, and eliminating MetaHuman cloth clipping via Mesh Masking.
+        </p>
+
+        <figure class="post-screenshot">
+          <video src="../assets/ue5-cutscene/cutscene_v2.webm" poster="../assets/ue5-cutscene/cutscene_cam2_zenith.png" autoplay muted loop controls playsinline preload="metadata"></video>
+          <figcaption>Final V2 Unreal Engine 5.7 MetaHuman cutscene — combining multi-focal CineCameras, Cartwheel AI mocap, additive FKControlRig cleanup, and body mesh masking.</figcaption>
+        </figure>
+      </header>
+
+      <!-- ==================================================================
+           JOURNAL ENTRY BODY
+           ================================================================== -->
+      <div class="post-body">
+
+        <!-- 1. SEQUENCER ARCHITECTURE -->
+        <h2 id="sequencer-architecture">Multi-Department Sequencer Architecture</h2>
+        <p>
+          Putting two expressive MetaHumans, dialogue audio, custom interior lighting, and five animated CineCameras inside a single monolithic Level Sequence quickly turns iteration into a merge-conflict nightmare. Instead, I structured the cutscene around a nested <strong>MasterSequence</strong> hierarchy:
+        </p>
+
+        <div class="diagram-frame">
+          <pre class="mermaid">
+flowchart TD
+    MS["MasterSequence\n(Global Timing + Camera Cuts)"]
+    MS --> CC["Camera Cuts Track\n5 CineCameras (200mm · 30mm · 85mm)"]
+    MS --> LS["Lighting SubSequence\n(3-Point Rect Lights &amp; Keyframes)"]
+    MS --> DS["Dario SubSequence\n(Body Mocap + Live Link Face + Additive Track)"]
+    MS --> FS["Federico SubSequence\n(Body Mocap + Live Link Face + Additive Track)"]
+    MS --> AU["Audio Track\n(Dialogo_Dario · Dialogo_Fede · Ambience)"]
+          </pre>
+          <p class="diagram-caption">Non-destructive nested Sequencer hierarchy decoupling camera editing, lighting, and per-character animation.</p>
+        </div>
+
+        <figure class="post-screenshot doc-ui">
+          <img src="../assets/ue5-cutscene/cutscene_sequencer_master.png" alt="Unreal Engine 5 MasterSequence showing Camera Cuts, FedeLevelSequence, and DarioLevelSequence">
+          <figcaption>Actual UE5 <code>MasterSequence</code> timeline: Camera Cuts across the CineCameras, ambient audio beds, and autonomous character SubSequences.</figcaption>
+        </figure>
+
+        <h3>Lens Selection &amp; Keyframe Pacing</h3>
+        <p>
+          Each <code>CineCameraActor</code> was keyed for focal length, focus distance, and smooth transform curves tailored to its beat in the final V2 edit: a compressed <strong>200mm</strong> exterior telephoto establishing shot, a dramatic <strong>12mm</strong> ultra-wide interior entrance, a <strong>30mm</strong> zenithal tease over the operating table, matched <strong>50mm</strong> shot/reverse-shot dialogue singles for Dario and Federico, an <strong>85mm</strong> portrait close-up isolating Gustave's face, and a final <strong>30mm</strong> dolly push-in closing the argument.
+        </p>
+
+        <!-- 2. AI MOCAP BENCHMARK -->
+        <h2 id="ai-mocap-benchmark">Benchmarking Monocular AI Body Mocap</h2>
+        <p>
+          Without access to an optical mocap studio, we evaluated three AI video-to-skeleton pipelines using identical smartphone footage:
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Tool</th>
+                <th>Strengths</th>
+                <th>Constraints</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Cartwheel</code></td>
+                <td>Clean retargetable FBX output, reliable torso/arm tracking, arbitrary 30s trim window</td>
+                <td>30-second clip cap (worked well per dialogue take)</td>
+              </tr>
+              <tr>
+                <td><code>Quickmagic</code></td>
+                <td>Solid pose reconstruction quality</td>
+                <td>Locked to first 30s only; credit-based system</td>
+              </tr>
+              <tr>
+                <td><code>RADiCAL</code></td>
+                <td>Good motion fidelity</td>
+                <td>Locked to first 20s only; credit-based system</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>
+          <strong>Cartwheel</strong> won on workflow flexibility and clean FBX retargeting onto the MetaHuman skeleton, paired with <strong>Live Link Face</strong> (depth-sensor iOS capture) for upper- and lower-face expressiveness.
+        </p>
+
+        <div class="doc-clips">
+          <figure>
+            <video src="../assets/ue5-cutscene/cutscene_mocap_fede_raw.mp4" autoplay muted loop playsinline preload="metadata"></video>
+            <figcaption>Live-action reference capture (Federico).</figcaption>
+          </figure>
+          <figure>
+            <video src="../assets/ue5-cutscene/cutscene_mocap_fede_mh.mp4" autoplay muted loop playsinline preload="metadata"></video>
+            <figcaption>Retargeted Cartwheel body animation before additive polish.</figcaption>
+          </figure>
+        </div>
+
+        <!-- 3. ADDITIVE ANIMATION TRACKS -->
+        <h2 id="additive-tracks">Non-Destructive Cleanup with Additive Tracks</h2>
+        <p>
+          Monocular AI mocap excels at broad body weight and gesture timing, but three specific artifact classes immediately show up on photorealistic MetaHumans: stiff or intersecting fingers, drifting eye-line targets, and subtle foot skating that becomes unmistakable in top-down zenithal framing.
+        </p>
+        <p>
+          Rather than editing raw baked FBX curves destructively in Blender every time a take changed, I stacked <strong>Additive <code>FKControlRig</code> Tracks</strong> on top of both the <code>Body</code> (<code>anim_dario</code>) and <code>Face</code> (<code>AS_MHP_MySlate16</code>) animation layers inside each character's SubSequence. Because additive keys store only <em>delta offsets</em> over the underlying clip, we could refine finger curls, lock eye contact between the two characters, and anchor feet to the wooden floorboards while keeping the source mocap take swappable at any moment.
+        </p>
+
+        <figure class="post-screenshot doc-ui">
+          <img src="../assets/ue5-cutscene/cutscene_sequencer_additive.png" alt="UE5 Sequencer showing Additive FKControlRig tracks layered over body and face animations on BP_MH_Dario_ClothedFix">
+          <figcaption>Inside <code>DarioLevelSequence</code>: purple <code>Additive</code> <code>FKControlRig</code> tracks layered non-destructively over both body (<code>anim_dario</code>) and face (<code>AS_MHP_MySlate16</code>) mocap takes.</figcaption>
+        </figure>
+
+        <!-- 4. METAHUMAN MESH MASKING -->
+        <h2 id="mesh-masking">Eliminating Cloth Clipping via MetaHuman Mesh Masking</h2>
+        <p>
+          A notorious production hurdle with MetaHumans wearing externally authored garments (<code>MH_Dario_Clothed</code>, <code>FedeMetahumanClothed</code>) is <strong>skin poking through fabric</strong> whenever arms raise or shoulders twist during expressive mocap gestures. Pushing cloth vertices outward inflates the silhouette unnaturally; deleting polygons permanently breaks reuse across outfits.
+        </p>
+        <p>
+          The clean Technical Art solution is <strong>Material-Level Mesh Masking</strong>: feeding a grayscale region mask (black over covered torso/upper-arm UV islands, white over exposed neck, head, hands, and ankles) into the MetaHuman body material's <code>Opacity Mask</code> channel (switched to <code>Masked</code> blend mode):
+        </p>
+
+        <div class="diagram-frame">
+          <svg class="post-diagram" viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MetaHuman body mesh masking pipeline">
+            <!-- Top input: Body UV + Mask -->
+            <rect x="14" y="20" width="168" height="62" rx="8" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+            <text x="98" y="47" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">Body UV Mask</text>
+            <text x="98" y="66" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">0 = Covered · 1 = Exposed</text>
+
+            <!-- Bottom input: Fitted Garment -->
+            <rect x="14" y="108" width="168" height="62" rx="8" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+            <text x="98" y="135" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">External Garment</text>
+            <text x="98" y="154" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">Skinned to MH Skeleton</text>
+
+            <!-- Top arrow to Masked Material -->
+            <line x1="182" y1="51" x2="228" y2="51" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <polygon points="228,47 236,51 228,55" fill="var(--diagram-line)"/>
+
+            <rect x="236" y="20" width="164" height="62" rx="8" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+            <text x="318" y="47" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">Opacity Mask Clip</text>
+            <text x="318" y="66" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">Hides covered skin pixels</text>
+
+            <!-- Join both branches cleanly at (438, 95) -->
+            <path d="M 400 51 L 438 51 L 438 95" fill="none" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <path d="M 182 139 L 438 139 L 438 95" fill="none" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <circle cx="438" cy="95" r="3" fill="var(--diagram-line)"/>
+            <line x1="438" y1="95" x2="462" y2="95" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <polygon points="462,91 470,95 462,99" fill="var(--diagram-line)"/>
+
+            <!-- Output -->
+            <rect x="470" y="57" width="156" height="76" rx="8" fill="var(--diagram-panel)" stroke="var(--accent)" stroke-width="1.5"/>
+            <text x="548" y="88" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">Zero Cloth Clipping</text>
+            <text x="548" y="108" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">Non-destructive body rig</text>
+          </svg>
+          <p class="diagram-caption">Non-destructive MetaHuman mesh masking pipeline preventing body skin penetration under fitted clothing.</p>
+        </div>
+
+        <div class="doc-shots doc-shots-natural">
+          <img src="../assets/ue5-cutscene/cutscene_skin_mask_before.png" alt="Shoulder clipping through hoodie before MetaHuman skin masking">
+          <img src="../assets/ue5-cutscene/cutscene_skin_mask_after.png" alt="Masked MetaHuman body mesh inside Unreal Engine viewport">
+        </div>
+        <p class="doc-caption">Left: Skin penetrating the fitted hoodie shoulder during expressive arm raises. Right: Covered torso and arm regions masked directly on the MetaHuman body mesh in Unreal Engine.</p>
+
+        <!-- 5. LESSONS LEARNED -->
+        <h2 id="lessons-learned">Post-Mortem &amp; Lessons Learned</h2>
+        <ul>
+          <li><strong>MasterSequence + SubSequences</strong> kept camera cutting, lighting tweaks, and animation cleanup completely decoupled and non-destructive.</li>
+          <li><strong>Body/Face Capture Sync:</strong> Recording Cartwheel body mocap and Live Link Face separately introduced slight temporal offsets that had to be hand-aligned inside each character SubSequence — slating both streams with a sharp clap cue upfront saves hours in post.</li>
+          <li><strong>Zenithal Foot Anchoring:</strong> Top-down shots magnify even minor 2–3cm foot slides from monocular mocap; additive IK/Control Rig pinning is essential whenever feet enter the frame.</li>
+        </ul>
+
+        <p class="doc-note">
+          Watch the complete rendered cinematic on the <a href="../projects/ue5-metahuman-cutscene.html">MetaHuman Cutscene Project Page</a>.
+        </p>
+
+        <div class="post-end">
+          <a class="journal-link" href="../journal.html">← Back to all journals</a>
+        </div>
+
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <p class="footer-text">© 2026 Dario Romano</p>
+  </footer>
+
+  <!-- Mermaid.js CDN for rendering <pre class="mermaid"> graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <!-- Shared Portfolio Script -->
+  <script src="../script.js"></script>
+</body>
+</html>

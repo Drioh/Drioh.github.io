@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alpine Valley Environment &amp; Night Niagara Lighting — Projects — Dario Romano</title>
+
+  <!-- Preload local Allo Variable font (fully rounded) -->
+  <link rel="preload" href="../fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Load Raleway (Bold 700-900 upright & italic) for all headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet">
+
+  <!-- Shared Portfolio Stylesheet -->
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="personal-site noisy">
+
+  <!-- Entry page: no top notch; navigation lives in the sticky left sidebar -->
+  <main>
+    <article class="journal-post">
+
+      <!-- ==================================================================
+           LEFT SIDEBAR: "Back to projects" + Auto-populated Interactive ToC
+           ================================================================== -->
+      <aside class="post-sidebar">
+        <div class="post-sidebar-inner">
+          <nav class="post-breadcrumbs" aria-label="Breadcrumb">
+            <a href="../projects.html">← Back to projects</a>
+          </nav>
+
+          <details class="post-outline" open>
+            <summary>On this page</summary>
+            <!-- Auto-populated by script.js from .post-body h2 & h3 headings -->
+            <nav class="post-contents" aria-label="Project sections"></nav>
+          </details>
+        </div>
+      </aside>
+
+      <!-- ==================================================================
+           PROJECT HEADER
+           ================================================================== -->
+      <header class="post-header">
+        <p class="section-label">
+          <time datetime="2026-06-01">2026</time> • Real-Time Environment &amp; Lighting • Politecnico di Torino
+        </p>
+        <h1 class="post-title">
+          Alpine Valley Environment &amp; Night Niagara VFX
+        </h1>
+        <p class="post-lede">
+          A stylized-realistic Unreal Engine 5.7 environment inspired by Studio Ghibli and <em>The Witcher 3</em>, featuring a modular world-space-textured rural house, a Blueprint-driven day/night lighting system, and dynamic light-emitting Niagara night particles.
+        </p>
+
+        <div class="personal-socials" style="margin-top: 0; margin-bottom: 28px;">
+          <a class="journal-link" href="../journals/ue5-alpine-environment-devlog.html">Read Technical Deep Dive <span>↗</span></a>
+        </div>
+
+        <figure class="post-screenshot">
+          <video src="../assets/ue5-environment/env_overview.webm" poster="../assets/ue5-environment/env_night_after.png" autoplay muted loop playsinline preload="metadata"></video>
+          <figcaption>Environment overview reel in Unreal Engine 5.7 (my focus: modular rural house &amp; interiors, world-space texturing, atmospheric lighting, Day/Night Blueprint, and night glowing particles; procedural landscape PCG authored by my teammate).</figcaption>
+        </figure>
+      </header>
+
+      <!-- ==================================================================
+           PROJECT BODY
+           ================================================================== -->
+      <div class="post-body">
+
+        <!-- 1. OVERVIEW -->
+        <h2 id="overview">Overview</h2>
+        <p>
+          Developed for the <strong>Technical Art</strong> course at <strong>Politecnico di Torino</strong> alongside Federico Colombo, this Unreal Engine 5.7 scene contrasts snow-capped glacial ridges with a lush poppy valley and a warm, rustic rural house built to double as a real-time cinematic location.
+        </p>
+        <p>
+          Art direction bridges the luminous, painterly softness of Hayao Miyazaki's films (<em>Howl's Moving Castle</em>, <em>Spirited Away</em>) with the grounded material richness of <em>The Witcher 3</em>.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Attribute</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Engine</code></td>
+                <td>Unreal Engine 5.7 (Lumen Global Illumination, Volumetric Clouds, Niagara VFX)</td>
+              </tr>
+              <tr>
+                <td><code>My Roles</code></td>
+                <td>Modular House &amp; Interior Look-Dev, World-Space Texturing, Lighting &amp; Atmosphere, Day/Night Cycle Blueprint, Night Niagara Light Particles</td>
+              </tr>
+              <tr>
+                <td><code>Key Systems</code></td>
+                <td>World-Aligned Materials, Deferred Decals, Celestial Night &amp; Day Actor + Custom Tag-Driven Switching Blueprint, <code>NS_pollen</code> &amp; <code>NS_petals</code></td>
+              </tr>
+              <tr>
+                <td><code>Team</code></td>
+                <td>Dario Romano &amp; Federico Colombo (Group 5 — Politecnico di Torino, 2026)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 2. MODULAR HOUSE & INTERIORS -->
+        <h2 id="modular-house">Modular House &amp; Cohesive Interiors</h2>
+        <p>
+          I assembled and reworked the rural house from modular exterior and interior packs (<code>RuralHouse</code>, <code>Cigar_room</code>, <code>Scene_Saloon</code>, <code>Megascans</code>). Because props came from disparate libraries with mismatched roughness, albedo calibration, and tiling densities, I unified their materials into a warm, grounded wood-and-plaster palette.
+        </p>
+
+        <div class="doc-shots">
+          <img src="../assets/ue5-environment/env_house_01.png" alt="Warm rustic interior of the rural house with staircase and rugs">
+          <img src="../assets/ue5-environment/env_intern_lighting.png" alt="Sunlit Venetian blind shadows across the house interior">
+        </div>
+        <p class="doc-caption">Left: Unified interior material palette across reworked multi-pack assets. Right: Direct sunlight filtering through Venetian blinds onto the wood floor and rug.</p>
+
+        <div class="doc-clips">
+          <figure>
+            <video src="../assets/ue5-environment/env_house.mp4" poster="../assets/ue5-environment/env_house_01.png" autoplay muted loop playsinline preload="metadata"></video>
+            <figcaption>Interior &amp; exterior walkthrough of the modular rural house.</figcaption>
+          </figure>
+          <figure>
+            <video src="../assets/ue5-environment/env_worldspace.mp4" poster="../assets/ue5-environment/env_house_02.png" autoplay muted loop playsinline preload="metadata"></video>
+            <figcaption>World-space texture mapping eliminating seams across modular wall pieces.</figcaption>
+          </figure>
+        </div>
+
+        <ul>
+          <li><strong>World-Space Texturing:</strong> Wall and structural modules project textures in world space rather than local UVs, allowing architectural pieces to be scaled, snapped, or reconfigured with zero visible seam discontinuities.</li>
+          <li><strong>Deferred Decals:</strong> Surface wear, grime, and subtle stains were projected via Decals to break up procedural repetition without adding mesh complexity.</li>
+        </ul>
+
+        <div class="doc-shots">
+          <img src="../assets/ue5-environment/env_decals_01.png" alt="Deferred wear decals projected on wall surfaces">
+          <img src="../assets/ue5-environment/env_decals_02.png" alt="Micro-detail surface decals breaking modular repetition">
+        </div>
+        <p class="doc-caption">Deferred decals adding organic wear and breakup across modular walls and corners.</p>
+
+        <!-- 3. LIGHTING & DAY/NIGHT CYCLE -->
+        <h2 id="day-night-cycle">Lighting, Atmosphere &amp; Day/Night Cycle</h2>
+        <p>
+          To keep the valley alive across all hours, I paired atmospheric lighting (dense valley <strong>Exponential Height Fog</strong>, volumetric clouds casting god rays, and tuned <strong>Mie Scattering</strong> so distant foliage preserves its saturation) with a Blueprint-driven <strong>Day/Night Cycle</strong>.
+        </p>
+
+        <figure class="post-screenshot">
+          <video src="../assets/ue5-environment/env_daynight.mp4" poster="../assets/ue5-environment/env_ambient.png" autoplay muted loop playsinline preload="metadata"></video>
+          <figcaption>Real-time Day/Night cycle transition driving directional sun pitch, sky color ramp, and automatic interior/exterior lamp activation.</figcaption>
+        </figure>
+
+        <div class="split-grid" style="--col-left: 56%; --col-right: 38%;">
+          <div class="split-col">
+            <p>
+              On <code>BeginPlay</code>, the controller caches the Directional Light and collects every actor tagged <code>"SwitchingLight"</code>. Every frame on <code>Tick</code>, sun pitch advances at <code>DeltaSeconds * VelocitaCiclo</code>, remaps <code>[-90°, 90°]</code> through a <code>Color Ramp</code> curve to update directional color, and toggles all tagged <code>SpotLightComponent</code>s automatically whenever pitch crosses the <code>-10°</code> dusk/dawn threshold.
+            </p>
+          </div>
+          <div class="split-col">
+            <figure class="post-screenshot">
+              <img src="../assets/ue5-environment/env_light_placement.png" alt="Three-point interior lighting rig inside the rural house">
+              <figcaption>Interior 3-point lighting setup (Window Key Rect Light, ray-traced Fill, dual Rim Rect Lights).</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <!-- 4. NIGHT ENVIRONMENT & NIAGARA LIGHT PARTICLES -->
+        <h2 id="night-niagara">Night Environment &amp; Light-Emitting Niagara Particles</h2>
+        <p>
+          Drawing visual inspiration from <em>Spyro: Dawn of the Dragon (Valley of Avalar)</em> and <em>Kena: Bridge of Spirits</em>, I reworked the valley into a moody night environment — pairing blue-tinted moonlight and denser valley fog with two custom <strong>Niagara</strong> systems: rising ground glows (luminous heads with spline-tapered, color-shifting trails and a <strong>Light Renderer</strong> driven by emissive color and splines) and wind-swept pink petals.
+        </p>
+
+        <div class="doc-shots">
+          <img src="../assets/ue5-environment/env_night_before.png" alt="Moonlit poppy meadow before activating Niagara light particles">
+          <img src="../assets/ue5-environment/env_night_after.png" alt="Moonlit poppy meadow illuminated by glowing Niagara particles">
+        </div>
+        <p class="doc-caption">Before &amp; After — Left: Base blue-tinted moonlit fog. Right: Dynamic warm illumination cast onto the poppy meadow by moving Niagara particle lights.</p>
+
+        <figure class="post-screenshot">
+          <video src="../assets/ue5-environment/env_night_niagara.webm" poster="../assets/ue5-environment/env_night_after.png" autoplay muted loop controls playsinline preload="metadata"></video>
+          <figcaption>Final night VFX showcase in Unreal Engine 5.7 (my contribution: night atmosphere &amp; fog lighting, rising light-emitting meadow particles, and wind-driven pink petals; meteor impact VFX authored by my teammate).</figcaption>
+        </figure>
+
+        <p class="doc-note">
+          <strong>Want the technical breakdown?</strong> Read the companion
+          <a href="../journals/ue5-alpine-environment-devlog.html">Technical Deep Dive in the Journal</a>
+          for the exact Day/Night Blueprint graphs, World-Space Texturing setup, Mie Scattering fix, and Niagara particle lighting pipeline.
+        </p>
+
+        <div class="post-end">
+          <a class="journal-link" href="../projects.html">← Back to all projects</a>
+        </div>
+
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <p class="footer-text">© 2026 Dario Romano</p>
+  </footer>
+
+  <script src="../script.js"></script>
+</body>
+</html>

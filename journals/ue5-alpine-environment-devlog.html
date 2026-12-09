@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UE5 Environment Technical Breakdown: Day/Night Blueprint, World-Space Materials &amp; Night Niagara — Journal — Dario Romano</title>
+
+  <!-- Preload local Allo Variable font (fully rounded) -->
+  <link rel="preload" href="../fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Load Raleway (Bold 700-900 upright & italic) for all headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet">
+
+  <!-- Shared Portfolio Stylesheet -->
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="personal-site noisy">
+
+  <!-- Entry page: no top notch; navigation lives in the sticky left sidebar -->
+  <main>
+    <article class="journal-post">
+
+      <!-- ==================================================================
+           LEFT SIDEBAR: "Back to journals" + Auto-populated Interactive ToC
+           ================================================================== -->
+      <aside class="post-sidebar">
+        <div class="post-sidebar-inner">
+          <nav class="post-breadcrumbs" aria-label="Breadcrumb">
+            <a href="../journal.html">← Back to journals</a>
+          </nav>
+
+          <details class="post-outline" open>
+            <summary>On this page</summary>
+            <!-- Auto-populated by script.js from .post-body h2 & h3 headings -->
+            <nav class="post-contents" aria-label="Article sections"></nav>
+          </details>
+        </div>
+      </aside>
+
+      <!-- ==================================================================
+           JOURNAL ENTRY HEADER
+           ================================================================== -->
+      <header class="post-header">
+        <p class="section-label">
+          <time datetime="2026-06-05">2026</time> • Technical Art Breakdown • Unreal Engine 5.7
+        </p>
+        <h1 class="post-title">
+          Building a Living UE5.7 Valley: World-Space Modularity, Day/Night Blueprint &amp; Light-Emitting Niagara Particles
+        </h1>
+        <p class="post-lede">
+          How I engineered seamless modular interiors, calibrated atmospheric scattering, automated dusk-to-dawn light switching in Blueprint, and lit a moonlit meadow using drifting Niagara particles in Unreal Engine 5.7.
+        </p>
+
+        <figure class="post-screenshot">
+          <video src="../assets/ue5-environment/env_overview.webm" poster="../assets/ue5-environment/env_ambient.png" autoplay muted loop playsinline preload="metadata"></video>
+          <figcaption>Overview of the Unreal Engine 5.7 alpine valley (this breakdown covers my work on the modular house, atmospheric lighting, Day/Night Blueprint, and night Niagara light particles).</figcaption>
+        </figure>
+      </header>
+
+      <!-- ==================================================================
+           JOURNAL ENTRY BODY
+           ================================================================== -->
+      <div class="post-body">
+
+        <!-- 1. WORLD-SPACE MODULARITY -->
+        <h2 id="world-space-house">Modular House &amp; World-Space Texturing</h2>
+        <p>
+          When assembling a house out of modular wall, beam, and plaster segments, standard UV-mapped materials immediately betray every joint as soon as two panels meet at different scales or offsets. Switching the house materials to <strong>World-Space (Triplanar) projection</strong> anchors texel density directly to world coordinates, letting us rearrange or rescale modular walls freely while keeping brick, plaster, and timber grain completely continuous across seams.
+        </p>
+
+        <figure class="post-screenshot">
+          <video src="../assets/ue5-environment/env_worldspace.mp4" poster="../assets/ue5-environment/env_house_03.png" autoplay muted loop playsinline preload="metadata"></video>
+          <figcaption>Moving and scaling modular house pieces in Unreal Engine 5 while world-space coordinates keep texture continuity locked.</figcaption>
+        </figure>
+
+        <p>
+          To counter the cleanliness that often creeps into multi-pack interiors (<code>RuralHouse</code>, <code>Cigar_room</code>, <code>Scene_Saloon</code>, <code>Megascans</code>), I harmonized material albedo/roughness ranges toward a warm timber palette and stamped <strong>Deferred Decals</strong> along baseboards, corners, and plaster surfaces for localized wear at negligible geometric cost.
+        </p>
+
+        <!-- 2. ATMOSPHERE & MIE SCATTERING -->
+        <h2 id="lighting-atmosphere">Atmospheric Calibration &amp; Interior 3-Point Rig</h2>
+        <p>
+          Layering dense valley <strong>Exponential Height Fog</strong> with <strong>Volumetric Clouds</strong> produced strong god rays and depth cues, but initially introduced a classic real-time lighting pitfall: excessive <strong>Mie Scattering</strong> in the Sky Atmosphere washed out the greens and reds of distant flora into flat gray haze. Lowering the Mie Scattering scale restored crisp chromatic separation in the far pine ridges while keeping soft forward-scattered shafts in the foreground.
+        </p>
+
+        <div class="split-grid" style="--col-left: 52%; --col-right: 42%;">
+          <div class="split-col">
+            <h3>Interior 3-Point Rig</h3>
+            <p>
+              Because the house also hosts our MetaHuman cutscene, interior lighting was structured around three clean roles:
+            </p>
+            <ul>
+              <li><strong>Key Light:</strong> A directional Rect Light reinforcing natural sunlight streaming through the main window blinds.</li>
+              <li><strong>Fill Light:</strong> Real-time Lumen / ray-traced bounce from the warm wood floor and walls.</li>
+              <li><strong>Rim Lights:</strong> Two subtle rear Rect Lights separating character silhouettes from dark bookshelves.</li>
+            </ul>
+          </div>
+          <div class="split-col">
+            <figure class="post-screenshot">
+              <img src="../assets/ue5-environment/env_light_placement.png" alt="Interior Rect Light placement diagram in UE5 viewport">
+              <figcaption>Viewport placement of the window Key Rect Light and dual Rim Rect Lights.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <!-- 3. DAY/NIGHT CYCLE BLUEPRINT -->
+        <h2 id="day-night-blueprint">Day/Night Cycle Blueprint Architecture</h2>
+        <p>
+          Rather than baking separate day and night lighting sub-levels, I built a lightweight Blueprint controller alongside the <strong>Celestial Night and Day Actor</strong> so every interior lamp and exterior fixture reacts automatically as time progresses.
+        </p>
+
+        <div class="diagram-frame">
+          <pre class="mermaid">
+flowchart LR
+    BP["Event BeginPlay"] --> DL["Cache Directional Light\nSet Initial Rot (50, 0, -15)"]
+    DL --> TAG["Get All Actors with Tag\n'SwitchingLight' → Lights[]"]
+    TK["Event Tick"] --> ROT["Add World Rotation Y\n(DeltaSeconds × VelocitaCiclo)"]
+    ROT --> BRK["Break Rotator → Pitch (Y)"]
+    BRK --> RAMP["Map Range Clamped (-90..90 → 0..1)\nColor Ramp → Set Light Color"]
+    BRK --> CHK{"Pitch &gt;= -10.0?"}
+    CHK --> DAY["SET IsDay (bool)"]
+    DAY --> LOOP["For Each Lights[] → SpotLightComponent\nSet Visibility (Propagate to Children)"]
+          </pre>
+          <p class="diagram-caption">Execution flow of the custom Day/Night cycle Blueprint across <code>BeginPlay</code> and <code>Tick</code>.</p>
+        </div>
+
+        <h3>BeginPlay Initialization</h3>
+        <p>
+          On startup, the graph locates the level's <code>DirectionalLight</code>, initializes its world rotation to <code>(X: 50, Y: 0, Z: -15)</code>, and caches every actor carrying the <code>"SwitchingLight"</code> tag into an array so no expensive world queries run during <code>Tick</code>:
+        </p>
+
+        <figure class="post-screenshot doc-ui">
+          <img src="../assets/ue5-environment/env_dncycle_begin.png" alt="Unreal Engine Blueprint Event BeginPlay graph for Day/Night Cycle">
+          <figcaption><code>BeginPlay</code> — Initial sun orientation and tag-based caching of all <code>SwitchingLight</code> actors.</figcaption>
+        </figure>
+
+        <h3>Tick Loop: Color Ramp &amp; Dusk/Dawn Hysteresis</h3>
+        <p>
+          Every tick, sun pitch increments smoothly by <code>DeltaSeconds * VelocitaCiclo</code>. The resulting pitch drives two parallel branches: a <code>Map Range Clamped</code> node (<code>-90..90 → 0..1</code>) sampling a <code>CurveLinearColor</code> asset (<code>Color Ramp</code>) for physically plausible golden-hour and twilight tinting, and a threshold check (<code>Pitch &gt;= -10.0</code>) updating <code>IsDay</code> and toggling each cached lamp's <code>SpotLightComponent</code> visibility (propagated to child emissive meshes):
+        </p>
+
+        <figure class="post-screenshot doc-ui">
+          <img src="../assets/ue5-environment/env_dncycle_tick.png" alt="Unreal Engine Blueprint Event Tick graph for Day/Night Cycle">
+          <figcaption><code>Event Tick</code> — Sun pitch rotation, linear color ramp lookup, and automatic lamp switching at the <code>-10°</code> horizon threshold.</figcaption>
+        </figure>
+
+        <!-- 4. NIGHT ENVIRONMENT & NIAGARA LIGHT PARTICLES -->
+        <h2 id="night-niagara-vfx">Night Environment &amp; Light-Emitting Niagara Particles</h2>
+        <p>
+          To transform the daytime clearing into a fairy-tale, moody nightscape inspired by <em>Valley of Avalar</em> and <em>Kena: Bridge of Spirits</em>, I shifted the directional moonlight to a cool blue tint reflecting through heavier valley fog, then layered two custom <strong>Niagara</strong> systems across the poppy field:
+        </p>
+        <ul>
+          <li><strong>Rising Ground Glows &amp; Light Renderer (<code>NS_pollen</code> + <code>MagicMaterial</code>):</strong> Each particle pairs a luminous head with a ribbon/trail that shifts color and tapers smoothly over its lifespan via spline curves. Attaching a Niagara <strong>Light Renderer</strong> driven directly by each particle's emissive color and intensity spline casts moving warm amber pools across the poppies and grass blades.</li>
+          <li><strong>Wind-Driven Pink Petals (<code>NS_petals</code>):</strong> Floating pink petals carried by curl-noise wind fields soften the silhouette against the deep blue night sky and reinforce the enchanted-meadow tone.</li>
+        </ul>
+
+        <div class="diagram-frame">
+          <svg class="post-diagram" viewBox="0 0 640 165" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Night Niagara particle lighting pipeline">
+            <rect x="12" y="42" width="136" height="76" rx="8" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+            <text x="80" y="74" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">Spawn Volume</text>
+            <text x="80" y="94" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">Meadow Box Bounds</text>
+
+            <line x1="148" y1="80" x2="174" y2="80" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <polygon points="174,76 182,80 174,84" fill="var(--diagram-line)"/>
+
+            <rect x="182" y="42" width="138" height="76" rx="8" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+            <text x="251" y="74" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">Curl Noise + Lift</text>
+            <text x="251" y="94" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">Organic Wind Drift</text>
+
+            <line x1="320" y1="80" x2="346" y2="80" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <polygon points="346,76 354,80 346,84" fill="var(--diagram-line)"/>
+
+            <rect x="354" y="42" width="130" height="76" rx="8" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+            <text x="419" y="74" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">MagicMaterial</text>
+            <text x="419" y="94" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">HDR Emissive Glow</text>
+
+            <line x1="484" y1="80" x2="508" y2="80" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <polygon points="508,76 516,80 508,84" fill="var(--diagram-line)"/>
+
+            <rect x="516" y="42" width="112" height="76" rx="8" fill="var(--diagram-panel)" stroke="var(--accent)" stroke-width="1.5"/>
+            <text x="572" y="74" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">Light Renderer</text>
+            <text x="572" y="94" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">Dynamic Bounce</text>
+          </svg>
+          <p class="diagram-caption">Niagara particle pipeline lighting the moonlit poppy meadow with real-time dynamic lights and emissive bloom.</p>
+        </div>
+
+        <div class="doc-shots">
+          <img src="../assets/ue5-environment/env_night_before.png" alt="Moonlit poppy meadow without Niagara particle lights">
+          <img src="../assets/ue5-environment/env_night_after.png" alt="Moonlit poppy meadow illuminated by golden Niagara particle lights">
+        </div>
+        <p class="doc-caption">Direct visual impact of the Niagara Light Renderer and HDR emissive particles: warm amber light catches the poppy petals and grass blades against the cool blue moonlight.</p>
+
+        <!-- 5. TAKEAWAYS -->
+        <h2 id="takeaways">Technical Art Takeaways</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Area</th>
+                <th>Key Takeaway</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>World-Space UVs</code></td>
+                <td>Triplanar / world-aligned mapping removes seam headaches across kitbashed walls while keeping iteration fast.</td>
+              </tr>
+              <tr>
+                <td><code>Mie Scattering</code></td>
+                <td>Atmospheric fog looks cinematic in silhouette, but toning down Mie Scattering is essential to keep distant foliage colors readable.</td>
+              </tr>
+              <tr>
+                <td><code>Niagara Lights</code></td>
+                <td>Spawning dynamic lights selectively on a subset of drifting particles delivers dramatic warm-vs-cool contrast without overloading frame time.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="doc-note">
+          Return to the <a href="../projects/ue5-alpine-environment.html">Alpine Valley Environment Project Page</a> to watch the full house walkthrough, Day/Night timelapse, and night Niagara render.
+        </p>
+
+        <div class="post-end">
+          <a class="journal-link" href="../journal.html">← Back to all journals</a>
+        </div>
+
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <p class="footer-text">© 2026 Dario Romano</p>
+  </footer>
+
+  <!-- Mermaid.js CDN for rendering <pre class="mermaid"> graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <!-- Shared Portfolio Script -->
+  <script src="../script.js"></script>
+</body>
+</html>

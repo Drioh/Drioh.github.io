@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Benchmarking 3D Gaussian Splatting in Unreal Engine 5.5 &amp; 5.7 — Journal — Dario Romano</title>
+
+  <!-- Preload local Allo Variable font (fully rounded) -->
+  <link rel="preload" href="../fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Load Raleway (Bold 700-900 upright & italic) for all headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet">
+
+  <!-- Shared Portfolio Stylesheet -->
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="personal-site noisy">
+
+  <!-- Entry page: no top notch; navigation lives in the sticky left sidebar -->
+  <main>
+    <article class="journal-post">
+
+      <!-- ==================================================================
+           LEFT SIDEBAR: "Back to journals" + Auto-populated Interactive ToC
+           ================================================================== -->
+      <aside class="post-sidebar">
+        <div class="post-sidebar-inner">
+          <nav class="post-breadcrumbs" aria-label="Breadcrumb">
+            <a href="../journal.html">← Back to journals</a>
+          </nav>
+
+          <details class="post-outline" open>
+            <summary>On this page</summary>
+            <!-- Auto-populated by script.js from .post-body h2 & h3 headings -->
+            <nav class="post-contents" aria-label="Article sections"></nav>
+          </details>
+        </div>
+      </aside>
+
+      <!-- ==================================================================
+           JOURNAL ENTRY HEADER
+           ================================================================== -->
+      <header class="post-header">
+        <p class="section-label">
+          <time datetime="2026-06-12">2026</time> • Real-Time Rendering R&amp;D • Unreal Engine 5.5 / 5.7
+        </p>
+        <h1 class="post-title">
+          3D Gaussian Splatting in Unreal Engine 5: Capture Rules, Cloud vs. Local Training &amp; NanoGS
+        </h1>
+        <p class="post-lede">
+          Field notes from reconstructing a real brick loft interior via Luma AI, Vid2Scene, and local XScene (XV3dGS) training — plus real-time rendering and MetaHuman integration in Unreal Engine 5.7 with NanoGS.
+        </p>
+
+        <figure class="post-screenshot">
+          <video src="../assets/ue5-gaussian/gs_comparison.webm" poster="../assets/ue5-gaussian/gs_compare_luma.jpg" autoplay muted loop controls playsinline preload="metadata"></video>
+          <figcaption>Direct UE5 camera-matched comparison across our reality-capture reconstructions.</figcaption>
+        </figure>
+      </header>
+
+      <!-- ==================================================================
+           JOURNAL ENTRY BODY
+           ================================================================== -->
+      <div class="post-body">
+
+        <!-- 1. CAPTURE RULES -->
+        <h2 id="capture-protocol">Real-World Capture Protocol</h2>
+        <p>
+          In 3D Gaussian Splatting, output quality is decided before a single iteration runs. While capturing a real brick loft apartment (<code>Casa Dario</code>) with glossy floors, exposed masonry, and a metal spiral staircase, three capture rules proved critical:
+        </p>
+        <ul>
+          <li><strong>Disable Camera Stabilization:</strong> Electronic/optical stabilization subtly warps perspective across frames, confusing camera-pose estimation. Recording "raw" unstabilized footage gave cleaner alignment.</li>
+          <li><strong>Chest-Height Steady Perspective:</strong> Keeping the camera facing forward at consistent chest height stabilized horizon geometry across the room.</li>
+          <li><strong>Crab-Walk Perimeter + 360° Center Sweeps:</strong> Walking the room perimeter sideways first, followed by three slow 360° rotations from the center — plus dedicated high and low angles around hero props like the acoustic guitar and dining table to avoid underside holes.</li>
+        </ul>
+
+        <div class="doc-shots">
+          <img src="../assets/ue5-gaussian/gs_capture_frame1.png" alt="Source capture frame showing exposed brick columns and spiral staircase">
+          <img src="../assets/ue5-gaussian/gs_capture_frame2.png" alt="Source capture frame showing brick arch, radiator, and desk">
+        </div>
+        <p class="doc-caption">Source capture frames from the apartment walkthrough: specular floors, metal railings, and strong backlighting stress-test every reconstruction method.</p>
+
+        <!-- 2. MULTI-PIPELINE ARCHITECTURE -->
+        <h2 id="pipeline-architecture">Cloud vs. Local 3DGS Pipeline</h2>
+        <p>
+          While real-time playback inside Unreal Engine 5.7 converged on a single drop-in plugin (<strong>NanoGS</strong>), generating the underlying <code>.ply</code> Gaussian cloud followed two radically different paths: cloud AI services versus fully local GPU training via <strong>XScene / XV3dGS</strong> in UE 5.5.
+        </p>
+
+        <div class="diagram-frame">
+          <pre class="mermaid">
+flowchart LR
+    V["Unstabilized Capture\n(Perimeter + 3×360° Sweeps)"] --> C1["Luma AI (Cloud)\n~2 Days Queue → .ply"]
+    V --> C2["Vid2Scene (Cloud)\n~2 Days Queue → .ply"]
+    V --> L1["XScene / XV3dGS (UE 5.5)\n1 fps · 20k Iters · ~4h RTX 5070"]
+    L1 --> SS["SuperSplat Editor\nManual Floater Pruning"]
+    C1 --> NG["UE 5.7 — NanoGS Plugin\nOut-of-the-Box .ply Playback"]
+    C2 --> NG
+    SS --> NG
+    NG --> MH["Combined Scene\nMetaHumans Inside 3DGS"]
+          </pre>
+          <p class="diagram-caption">End-to-end 3D Gaussian Splatting generation, cleanup, and Unreal Engine 5.7 NanoGS integration pipeline.</p>
+        </div>
+
+        <!-- 3. CLOUD AI FINDINGS -->
+        <h2 id="cloud-training">Cloud AI Results: Luma AI vs. Vid2Scene</h2>
+        <p>
+          Both <strong>Luma AI</strong> and <strong>Vid2Scene</strong> offered painless upload-and-wait pipelines that delivered clean <code>.ply</code> splat clouds out of the box, at the cost of account sign-up and roughly <strong>2 days of turnaround</strong> (mostly spent waiting in cloud processing queues).
+        </p>
+        <p>
+          Two unexpected technical observations stood out:
+        </p>
+        <ul>
+          <li><strong>The Compression Paradox on Luma AI:</strong> Feeding Luma a more compressed version of the input video paradoxically yielded a <em>smoother, less noisy</em> Gaussian splat — slightly softer on micro-detail, yet noticeably cleaner on flat painted walls.</li>
+          <li><strong>Vid2Scene's Open-Source Afterlife:</strong> Although Vid2Scene produced softer and less geometrically exact splats than Luma, following the web platform's shutdown its generation algorithm was released open-source on GitHub.</li>
+        </ul>
+
+        <!-- 4. LOCAL TRAINING WITH XSCENE -->
+        <h2 id="local-training">Local GPU Training: XScene (XV3dGS) &amp; SuperSplat</h2>
+        <p>
+          To test a 100% private, offline workflow with full parameter control, I ran local generation through the <strong>XScene (<code>XV3dGS</code>)</strong> plugin inside Unreal Engine 5.5 on an <strong>RTX 5070</strong>: sampling the sped-up/compressed walkthrough at <code>1 fps</code> and running <strong>20,000 training iterations</strong>.
+        </p>
+        <p>
+          Training completed in roughly <strong>4 hours</strong>, followed by manual editing in <strong>SuperSplat Editor</strong> to prune stray floaters. Even after cleanup, however, the consumer-hardware local splat retained heavy misty artifacts across flat plaster walls and cluttered shelving — confirming that local training still demands stricter capture discipline and substantially higher compute budgets to rival cloud-trained Luma splats.
+        </p>
+
+        <div class="doc-shots">
+          <img src="../assets/ue5-gaussian/gs_compare_luma.jpg" alt="Clean Luma AI Gaussian Splat render in UE5">
+          <img src="../assets/ue5-gaussian/gs_compare_local.jpg" alt="Local XScene Gaussian Splat render showing wall floaters in UE5">
+        </div>
+        <p class="doc-caption">Same Unreal camera frame (<code>0150</code>) — Left: Cloud Luma AI splat. Right: 4-hour local XScene splat showing misty wall floaters despite SuperSplat cleanup.</p>
+
+        <!-- 5. NANOGS & TRADE-OFFS -->
+        <h2 id="nanogs-tradeoffs">NanoGS in UE 5.7 &amp; 3DGS vs. Photogrammetry</h2>
+        <p>
+          On the engine side, <strong>NanoGS</strong> in Unreal Engine 5.7 was the highlight of the entire workflow: once enabled, every <code>.ply</code> asset dropped straight into the level rendered out of the box at interactive frame rates — letting us stage our MetaHuman cutscene actors right inside the scanned apartment.
+        </p>
+
+        <div class="doc-shots">
+          <img src="../assets/ue5-gaussian/gs_compare_luma.jpg" alt="Luma AI 3D Gaussian Splat cleanly resolving thin shelf rails">
+          <img src="../assets/ue5-gaussian/gs_compare_photogrammetry.jpg" alt="Photogrammetry mesh breaking down on flat wall and metal shelf">
+        </div>
+        <p class="doc-caption">3DGS (Luma AI) vs. Photogrammetry on the identical frame: 3DGS preserves thin metal shelving and smooth lighting gradients where polygon reconstruction tears.</p>
+
+        <div class="diagram-frame">
+          <svg class="post-diagram" viewBox="0 0 640 215" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Trade-off comparison between 3D Gaussian Splatting and traditional Photogrammetry">
+            <rect x="12" y="12" width="616" height="191" rx="10" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+
+            <!-- Header Labels -->
+            <text x="235" y="42" fill="#eeeeee" font-size="12.5" font-weight="600">3D Gaussian Splatting (Luma + NanoGS)</text>
+            <circle cx="222" cy="38" r="4" fill="var(--accent)"/>
+            <text x="485" y="42" fill="#eeeeee" font-size="12.5" font-weight="600">Photogrammetry Mesh</text>
+            <circle cx="472" cy="38" r="4" fill="var(--diagram-line)"/>
+
+            <!-- Row 1: Thin Geometry & Gloss -->
+            <text x="28" y="78" fill="#eeeeee" font-size="12">Thin Geometry &amp; Gloss</text>
+            <rect x="218" y="64" width="380" height="8" rx="4" fill="#232323"/>
+            <rect x="218" y="64" width="350" height="8" rx="4" fill="var(--accent)"/>
+            <rect x="218" y="76" width="380" height="8" rx="4" fill="#232323"/>
+            <rect x="218" y="76" width="145" height="8" rx="4" fill="var(--diagram-line)"/>
+
+            <!-- Row 2: UE 5.7 Drop-In Ease -->
+            <text x="28" y="114" fill="#eeeeee" font-size="12">UE5 Drop-In Ease</text>
+            <rect x="218" y="100" width="380" height="8" rx="4" fill="#232323"/>
+            <rect x="218" y="100" width="340" height="8" rx="4" fill="var(--accent)"/>
+            <rect x="218" y="112" width="380" height="8" rx="4" fill="#232323"/>
+            <rect x="218" y="112" width="220" height="8" rx="4" fill="var(--diagram-line)"/>
+
+            <!-- Row 3: Dynamic Relighting -->
+            <text x="28" y="150" fill="#eeeeee" font-size="12">Dynamic Relighting</text>
+            <rect x="218" y="136" width="380" height="8" rx="4" fill="#232323"/>
+            <rect x="218" y="136" width="90" height="8" rx="4" fill="var(--accent)"/>
+            <rect x="218" y="148" width="380" height="8" rx="4" fill="#232323"/>
+            <rect x="218" y="148" width="355" height="8" rx="4" fill="var(--diagram-line)"/>
+
+            <!-- Row 4: Collisions & Editability -->
+            <text x="28" y="186" fill="#eeeeee" font-size="12">Collisions &amp; Editability</text>
+            <rect x="218" y="172" width="380" height="8" rx="4" fill="#232323"/>
+            <rect x="218" y="172" width="110" height="8" rx="4" fill="var(--accent)"/>
+            <rect x="218" y="184" width="380" height="8" rx="4" fill="#232323"/>
+            <rect x="218" y="184" width="365" height="8" rx="4" fill="var(--diagram-line)"/>
+          </svg>
+          <p class="diagram-caption">Observed UE5 trade-offs between Luma/NanoGS 3D Gaussian Splatting and traditional photogrammetry meshes.</p>
+        </div>
+
+        <p class="doc-note">
+          Watch the MetaHumans staged inside the Luma AI splat and browse the full comparison matrix on the
+          <a href="../projects/ue5-gaussian-splatting.html">3D Gaussian Splatting Project Page</a>.
+        </p>
+
+        <div class="post-end">
+          <a class="journal-link" href="../journal.html">← Back to all journals</a>
+        </div>
+
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <p class="footer-text">© 2026 Dario Romano</p>
+  </footer>
+
+  <!-- Mermaid.js CDN for rendering <pre class="mermaid"> graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <!-- Shared Portfolio Script -->
+  <script src="../script.js"></script>
+</body>
+</html>

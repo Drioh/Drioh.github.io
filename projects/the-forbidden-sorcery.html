@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Forbidden Sorcery — Projects — Dario Romano</title>
+
+  <!-- Preload local Allo Variable font (fully rounded) -->
+  <link rel="preload" href="../fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Load Raleway (Bold 700-900 upright & italic) for all headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet">
+
+  <!-- Shared Portfolio Stylesheet -->
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="personal-site noisy">
+
+  <!-- Entry page: no top notch; navigation lives in the sticky left sidebar -->
+  <main>
+    <article class="journal-post">
+
+      <!-- ==================================================================
+           LEFT SIDEBAR: "Back to projects" + Auto-populated Interactive ToC
+           ================================================================== -->
+      <aside class="post-sidebar">
+        <div class="post-sidebar-inner">
+          <nav class="post-breadcrumbs" aria-label="Breadcrumb">
+            <a href="../projects.html">← Back to projects</a>
+          </nav>
+
+          <details class="post-outline" open>
+            <summary>On this page</summary>
+            <!-- Auto-populated by script.js from .post-body h2 & h3 headings -->
+            <nav class="post-contents" aria-label="Project sections"></nav>
+          </details>
+        </div>
+      </aside>
+
+      <!-- ==================================================================
+           PROJECT HEADER
+           ================================================================== -->
+      <header class="post-header">
+        <p class="section-label">
+          <time datetime="2025-09-04">September 2025</time> • First-Person Dark Fantasy Action • Politecnico di Torino
+        </p>
+        <h1 class="post-title">
+          The Forbidden Sorcery
+        </h1>
+        <p class="post-lede">
+          A dark-fantasy first-person action-adventure prototype built in Unity 6 URP where you play as Henry, a wizard absorbing elemental forces to battle coordinated enemy squads and confront King Randal II.
+        </p>
+
+        <!-- Primary Project Links (itch.io only + Companion Deep Dive) -->
+        <div class="personal-socials" style="margin-top: 0; margin-bottom: 28px;">
+          <a class="journal-link" href="https://nicklaj.itch.io/the-forbidden-sorcery" target="_blank" rel="noopener">Play on itch.io <span>↗</span></a>
+          <a class="journal-link" href="../journals/the-forbidden-sorcery-devlog.html">Read Technical Deep Dive <span>↗</span></a>
+        </div>
+
+        <figure class="post-screenshot">
+          <video src="../assets/forbidden-sorcery/video.webm" poster="../assets/forbidden-sorcery/sorcery_king_randal_boss.png" autoplay muted loop playsinline preload="metadata"></video>
+          <figcaption>Gameplay preview of <em>The Forbidden Sorcery</em>.</figcaption>
+        </figure>
+      </header>
+
+      <!-- ==================================================================
+           PROJECT BODY
+           ================================================================== -->
+      <div class="post-body">
+
+        <!-- 1. OVERVIEW & TRAILER -->
+        <h2 id="overview">Overview &amp; Trailer</h2>
+        <p>
+          Created in 2025 for the <strong>Game Design &amp; Gamification</strong> course at <strong>Politecnico di Torino</strong> by a 6-person team and released as a playable Windows prototype on itch.io (<code>v1.2.4</code>), <em>The Forbidden Sorcery</em> blends first-person elemental spellcasting, exploration across the burning village of Nebelburg, and an escalating two-phase final boss battle. No generative AI was used anywhere in the project.
+        </p>
+
+        <figure class="post-screenshot">
+          <div class="video-embed">
+            <iframe
+              src="https://www.youtube.com/embed/Lhu2yVuNgZE"
+              title="The Forbidden Sorcery — Gameplay Trailer"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowfullscreen>
+            </iframe>
+          </div>
+          <figcaption>Official gameplay trailer of <em>The Forbidden Sorcery</em>.</figcaption>
+        </figure>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Attribute</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Engine &amp; Pipeline</code></td>
+                <td>Unity 6 (<code>6000.0.39f1</code>) with Universal Render Pipeline (URP <code>17.0.3</code>)</td>
+              </tr>
+              <tr>
+                <td><code>Key Tech Stack</code></td>
+                <td>Unity Behavior Graph (<code>com.unity.behavior</code>), URP ShaderGraph, UI Toolkit, PrimeTween, UniTask, ZLinq</td>
+              </tr>
+              <tr>
+                <td><code>My Roles</code></td>
+                <td>AI &amp; Combat Programmer, Technical Artist (Custom Shaders), UI Developer, Composer (Original Soundtrack)</td>
+              </tr>
+              <tr>
+                <td><code>Platform &amp; Input</code></td>
+                <td>Windows (Desktop) — Full Keyboard &amp; Mouse and Gamepad support • English &amp; Italian</td>
+              </tr>
+              <tr>
+                <td><code>Release</code></td>
+                <td>September 2025 on itch.io • ~30-minute dark-fantasy prototype</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 2. MY CONTRIBUTIONS -->
+        <h2 id="contributions">My Contributions</h2>
+        <ul>
+          <li><strong>Custom Shaders:</strong> Authored the interactive element-sensing <strong>Ring Shader</strong> (<code>RingShader.shadergraph</code> + <code>LightRing.cs</code>) and the <strong>Final Castle Barrier Shader</strong> (Fresnel edge glow paired with an upward-scrolling flame layer fading vertically along <code>UV.y</code>), plus the flame-fill shader driving the boss health bar.</li>
+          <li><strong>Enemy &amp; Boss AI:</strong> Built enemy AI using Unity 6's <strong>Behavior Graph</strong> with attack-slot coordination across aggro zones, and architected the multi-phase positional AI brain for the final boss, <strong>King Randal II</strong> (<code>GiantBrain.cs</code>).</li>
+          <li><strong>Enemy &amp; Boss Attacks:</strong> Implemented all enemy combat abilities (elemental rolling lunges, Witch ally-shielding &amp; telegraphed sky thunder) and every King Randal II attack sequence (curved homing magic barrages, barrier salvo, volcanic stomp craters, roar, and directional rear swipes).</li>
+          <li><strong>UI Systems:</strong> Built the HUD, elemental stack bar, animated flame Boss Health Bar, quest tracker, torn-parchment lore overlays, menus, and gamepad-friendly navigation using Unity <strong>UI Toolkit</strong> and <strong>uGUI</strong>.</li>
+          <li><strong>Original Soundtrack:</strong> Composed the game's original music — <em>Nebelburg Theme</em> (exploration and battle variants) and <em>King Randal II Theme</em>.</li>
+        </ul>
+
+        <!-- 3. CUSTOM SHADERS -->
+        <h2 id="shaders">Custom Shaders</h2>
+        <p>
+          Two custom URP ShaderGraphs anchor player feedback and world-level landmarks without cluttering the viewport:
+        </p>
+
+        <div class="doc-shots">
+          <img src="../assets/forbidden-sorcery/sorcery_ring_shader.png" alt="Element-sensing ring shader glowing emerald on Henry's hand">
+          <img src="../assets/forbidden-sorcery/sorcery_castle_barrier_barrage.png" alt="Castle skyline with purple magic barrage impacting above the final barrier">
+        </div>
+        <p class="doc-caption">Left: <code>RingShader.shadergraph</code> lighting up on Henry's hand when aiming at an elemental source. Right: Approaching the castle barrier under King Randal II's skyward barrage.</p>
+
+        <ul>
+          <li><strong>Element-Sensing Ring Shader (<code>RingShader.shadergraph</code>):</strong> Combines scrolling <code>Gradient Noise</code> over UV channels with an exposed <code>_alpha</code> uniform. Whenever <code>LightRing.cs</code> raycasts an absorbable <code>ElementSource</code>, PrimeTween simultaneously ramps <code>_alpha</code>, point-light intensity, and ring particles for instant diegetic feedback.</li>
+          <li><strong>Final Castle Barrier Shader:</strong> Layers a view-angle <strong>Fresnel</strong> rim glow with a bottom-to-top scrolling flame mask whose opacity tapers continuously along <code>UV.y</code>, creating an imposing dark-magic seal that dissolves cleanly into the sky and lifts once all 6 Ancient Souls are recovered.</li>
+        </ul>
+
+        <!-- 4. ENEMY AI & ATTACKS -->
+        <h2 id="enemy-ai">Enemy AI &amp; Combat Attacks</h2>
+        <p>
+          Regular encounters combine aggressive elemental <strong>Rock Enemies</strong> (Fire, Water, Earth, Wind variants) with floating support <strong>Witches</strong>, each driven by modular Unity 6 Behavior Graphs and custom C# Action nodes:
+        </p>
+
+        <div class="doc-shots">
+          <img src="../assets/forbidden-sorcery/sorcery_shielded_enemies.png" alt="Rock enemy protected by an elemental shield cast by a nearby Witch">
+          <img src="../assets/forbidden-sorcery/sorcery_rock_enemy_fire.png" alt="First-person fire spell hitting a rolling Rock enemy in Nebelburg">
+        </div>
+        <p class="doc-caption">Left: A Witch-shielded Rock Enemy engaging alongside an unshielded ally. Right: Fire spell combat in the village streets.</p>
+
+        <ul>
+          <li><strong>Attack-Slot Arbitration (<code>AggroZoneTrigger</code> + <code>CanAttackAction</code>):</strong> Enemies inside an aggro zone share an attack lock so mobs take readable turns instead of dogpiling the player simultaneously; once a lunge finishes (<code>SphereEnemyAttack1Action</code>), the slot is released back to the group.</li>
+          <li><strong>Support Witch AI (<code>ApplyShieldComponent</code> &amp; <code>ThunderAttack</code>):</strong> Witches scan alive Rock allies every <em>N</em> frames using allocation-free ZLinq queries to grant random elemental shields (automatically stripped on the Witch's death) and cast a telegraphed sky-thunder strike sequenced with PrimeTween.</li>
+        </ul>
+
+        <!-- 5. FINAL BOSS: KING RANDAL II -->
+        <h2 id="final-boss">Final Boss — King Randal II</h2>
+        <p>
+          The climax pits Henry against <strong>King Randal II</strong> (<code>GiantBrain.cs</code> &amp; <code>AnimSupport.cs</code>), a towering elemental boss whose move selection adapts dynamically to player positioning and remaining health:
+        </p>
+
+        <figure class="post-screenshot">
+          <img src="../assets/forbidden-sorcery/sorcery_king_randal_boss.png" alt="The Forbidden Sorcery — Final boss encounter against King Randal II">
+          <figcaption>Phase 2 of the final boss fight against King Randal II, showcasing the emissive elemental state, magic barrage, and custom Boss Health Bar UI.</figcaption>
+        </figure>
+
+        <div class="diagram-frame">
+          <pre class="mermaid">
+flowchart TD
+    C["chooseAttack()"] --> A{"Angle to Player\n120° – 180° (Behind)?"}
+    A -- "Yes" --> R["Rear Pool (No Repeats)\nBACK_SWIPE / TURN_AROUND"]
+    A -- "No (Front)" --> F["Front Pool (No Repeats)\nROAR · SWIPE · STOMP"]
+    F --> SW{"SWIPE &amp; Dist ≥ 6m?"}
+    SW -- "Yes" --> AP["Approaching State (5s Timer)\n&lt; 6m → SwingLow | Timeout → PowerStomp"]
+    SW -- "No" --> EX["Execute Immediate Attack"]
+    HP["HP &lt; 50%"] --> P2["Phase 2: RoarPhase2\nRotate Elemental Shield + _EmissionColor\n2× Projectiles · 2× Craters · 1.7× Duration"]
+          </pre>
+          <p class="diagram-caption">Decision flow and Phase 2 escalation inside <code>GiantBrain.cs</code> and <code>AnimSupport.cs</code>.</p>
+        </div>
+
+        <ul>
+          <li><strong>Magic Barrage (<code>MagicAttackProjectile.cs</code>):</strong> Launches projectiles upward along a custom <code>AnimationCurve</code> with randomized spread, then dives toward the player with active homing for the first <code>70%</code> of flight before locking onto the last predicted point so players can execute rewarding last-second dodges (with a chance to spawn a heal orb on impact).</li>
+          <li><strong>Volcanic Stomp (<code>StompAttackEffect.cs</code>):</strong> Spawns chained erupting craters tracking the player's position, animating 5 rock shards rising and retracting with <code>Ease.InBack</code> while doubling crater count and extending persistence by <code>1.7×</code> in Phase 2.</li>
+          <li><strong>Barrier Bombardment:</strong> During narrative sequences, King Randal II fires a 100-projectile volley directly targeting vertices sampled from the final castle barrier mesh (<code>barrierMesh.mesh.vertices</code>).</li>
+        </ul>
+
+        <!-- 6. UI & DIEGETIC HUD -->
+        <h2 id="ui-system">UI &amp; Diegetic HUD</h2>
+        <p>
+          I implemented the game's UI across <strong>UI Toolkit</strong> (<code>.uxml</code> / <code>.uss</code>) and <strong>uGUI</strong> to keep dark-fantasy readability sharp on both Keyboard/Mouse and Gamepad:
+        </p>
+
+        <div class="doc-shots">
+          <img src="../assets/forbidden-sorcery/sorcery_nebelburg_village.png" alt="Nebelburg village view showing player health bar and 4-element radial HUD">
+          <img src="../assets/forbidden-sorcery/sorcery_lore_page_ui.png" alt="Torn parchment Lore UI overlay with Esc Close prompt">
+        </div>
+        <p class="doc-caption">Left: Player Health Bar and 4-element radial stack HUD in Nebelburg. Right: Torn-parchment Lore UI overlay with device-aware prompts.</p>
+
+        <p>
+          Highlights include the dynamic <code>ElementStackUIManager</code>, the animated <code>BindVariableToBossHealthBar</code> (which smoothly tweens both bar width and a custom flame-fill shader's <code>_Percent</code> uniform), quest progress HUD, torn-parchment lore pages, pause/main/death menus, and gamepad focus management.
+        </p>
+
+        <!-- 7. ORIGINAL SOUNDTRACK (OST) -->
+        <h2 id="soundtrack">Original Soundtrack (OST)</h2>
+        <p>
+          I composed the original dark-fantasy soundtrack for <em>The Forbidden Sorcery</em>, writing <em>Nebelburg Theme</em> in paired exploration and battle arrangements so the mood could escalate seamlessly into combat, alongside a dedicated multi-section orchestral theme for <em>King Randal II</em>:
+        </p>
+
+        <div class="ost-grid">
+          <figure class="ost-card">
+            <div class="video-embed">
+              <iframe
+                src="https://www.youtube.com/embed/d0Rejpskl_I"
+                title="Nebelburg Theme — The Forbidden Sorcery OST"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen>
+              </iframe>
+            </div>
+            <figcaption>Nebelburg Theme (Exploration)</figcaption>
+          </figure>
+
+          <figure class="ost-card">
+            <div class="video-embed">
+              <iframe
+                src="https://www.youtube.com/embed/AEzmio6QgeM"
+                title="Nebelburg Theme (Battle Variant) — The Forbidden Sorcery OST"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen>
+              </iframe>
+            </div>
+            <figcaption>Nebelburg Theme (Battle Variant)</figcaption>
+          </figure>
+
+          <figure class="ost-card">
+            <div class="video-embed">
+              <iframe
+                src="https://www.youtube.com/embed/zeWRbiBgli4"
+                title="King Randal II Theme — The Forbidden Sorcery OST"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowfullscreen>
+              </iframe>
+            </div>
+            <figcaption>King Randal II Theme (Final Boss)</figcaption>
+          </figure>
+        </div>
+
+        <p class="doc-note">
+          <strong>Want to inspect the actual C# &amp; Shader pipelines?</strong> Read the companion
+          <a href="../journals/the-forbidden-sorcery-devlog.html">Technical Deep Dive in the Journal</a>
+          for code excerpts covering the Behavior Graph actions, King Randal II's 70% homing lock, the Ring and Fresnel Barrier shaders, and the flame-driven Boss Health Bar.
+        </p>
+
+        <!-- 8. CREDITS & PLAY -->
+        <h2 id="credits">Credits &amp; Download</h2>
+        <div class="split-grid" style="--col-left: 62%; --col-right: 32%;">
+          <div class="split-col">
+            <dl class="doc-faq">
+              <dt>Team — Politecnico di Torino (Game Design 2025)</dt>
+              <dd>
+                <strong>Dario Romano</strong> (Enemy &amp; Boss AI, Enemy &amp; Boss Attacks, Ring &amp; Barrier Shaders, UI, Original Music),
+                <strong>Simone Aronica</strong>, <strong>Matteo Zotti</strong>, <strong>Beatrice Rosso</strong>,
+                <strong>Giulia Di Pietro</strong>, and <strong>Pietro Ranaboldo</strong>.
+              </dd>
+
+              <dt>Playable Prototype</dt>
+              <dd>
+                Download <em>The Forbidden Sorcery v1.2.4</em> for free on
+                <a href="https://nicklaj.itch.io/the-forbidden-sorcery" target="_blank" rel="noopener">itch.io</a>.
+              </dd>
+            </dl>
+          </div>
+          <div class="split-col">
+            <figure class="post-screenshot">
+              <img src="../assets/forbidden-sorcery/sorcery_cover.png" alt="The Forbidden Sorcery cover art">
+              <figcaption>Official prototype cover.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="post-end">
+          <a class="journal-link" href="../projects.html">← Back to all projects</a>
+        </div>
+
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <p class="footer-text">© 2026 Dario Romano</p>
+  </footer>
+
+  <!-- Mermaid.js CDN for rendering <pre class="mermaid"> graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <!-- Shared Portfolio Script -->
+  <script src="../script.js"></script>
+</body>
+</html>

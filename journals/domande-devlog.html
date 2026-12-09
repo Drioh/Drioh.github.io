@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inside Domande?: Diegetic Dialogues, Shaders &amp; DNA Cloud — Journal — Dario Romano</title>
+
+  <!-- Preload local Allo Variable font (fully rounded) -->
+  <link rel="preload" href="../fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Load Raleway (Bold 700-900 upright & italic) for all headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Raleway:ital,wght@0,700..900;1,700..900&display=swap" rel="stylesheet">
+
+  <!-- Shared Portfolio Stylesheet -->
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body class="personal-site noisy">
+
+  <!-- Entry page: no top notch; navigation lives in the sticky left sidebar -->
+  <main>
+    <article class="journal-post">
+
+      <!-- LEFT SIDEBAR: "Back to journals" + Interactive Table of Contents -->
+      <aside class="post-sidebar">
+        <div class="post-sidebar-inner">
+          <nav class="post-breadcrumbs" aria-label="Breadcrumb">
+            <a href="../journal.html">← Back to journals</a>
+          </nav>
+
+          <details class="post-outline" open>
+            <summary>On this page</summary>
+            <!-- Auto-populated by script.js from .post-body h2 & h3 headings -->
+            <nav class="post-contents" aria-label="Article sections"></nav>
+          </details>
+        </div>
+      </aside>
+
+      <!-- JOURNAL ENTRY HEADER -->
+      <header class="post-header">
+        <p class="section-label">
+          <time datetime="2025-02-20">February 2025</time> • Technical Breakdown • Unity 6 / URP
+        </p>
+        <h1 class="post-title">
+          Inside Domande?: Diegetic 3D Dialogues, Custom Shaders &amp; a 1,000-Codon DNA Cloud
+        </h1>
+        <p class="post-lede">
+          A deep technical breakdown of the three core systems I architected for <em>Domande?</em>: a spatial ScriptableObject dialogue engine, custom URP shaders for non-Euclidean portals and mood-reactive caustics, and an area-uniform procedural cloud of 1,000 orbiting DNA triplets.
+        </p>
+
+        <figure class="post-screenshot">
+          <img src="../assets/domande/domande_portal.png" alt="Non-Euclidean stone portal in the Void looking into the House">
+          <figcaption>Looking from the dark Void straight into the House through a real-time screen-space portal.</figcaption>
+        </figure>
+      </header>
+
+      <!-- JOURNAL ENTRY BODY -->
+      <div class="post-body">
+
+        <!-- 1. DESIGN CONTEXT -->
+        <h2 id="context">Design Context</h2>
+        <p>
+          When designing <a href="../projects/domande.html"><em>Domande?</em></a> in Unity 6 (<code>6000.0.39f1</code>, URP <code>17.0.3</code>), our main design constraint was radical minimalism: the player spends much of the experience suspended in an abstract Void where text, light, and spatial geometry carry the entire emotional arc.
+        </p>
+        <p>
+          A traditional 2D non-diegetic bottom-screen dialogue box would have instantly shattered that intimacy, as well as loading screens would have broken the dreamlike continuity between the three locations. That constraint drove three interconnected engineering problems I tackled as main programmer and technical artist.
+        </p>
+
+        <!-- 2. 3D DIEGETIC DIALOGUE SYSTEM -->
+        <h2 id="dialogue-architecture">3D Diegetic Dialogues</h2>
+        <p>
+          To let narrative writing iterate cleanly in the Unity Inspector without hardcoding scripts, I modeled every conversation as a lightweight <code>ScriptableObject</code> graph built from three classes:
+        </p>
+        <ul>
+          <li><code>DialogueComponent</code> — abstract base holding the next <code>DialogueLine</code> pointer, optional <code>AudioClip</code>, 3D offset <code>Position</code>, and HDR <code>[ColorUsage(true, true)] Color lightColor</code> for TextMeshPro glow.</li>
+          <li><code>DialogueLine</code> — stores the text body, font size, <code>positionRelativeToPlayer</code> toggle (world-anchored vs. camera-relative), and an optional list of branching <code>DialogueAnswer</code> assets.</li>
+          <li><code>DialogueAnswer</code> — renders as an interactable choice in 3D space and transitions directly into its linked <code>next_dialogue</code> chapter upon selection.</li>
+        </ul>
+
+        <div class="diagram-frame">
+          <pre class="mermaid">
+            flowchart TD
+                S["StartDialogue(Dialogue)"] --> D["DisplayLine(DialogueLine)"]
+                D --> Q{"Active Meshes &gt; 2?"}
+                Q -- "Yes" --> F["Dequeue Oldest\nDOFade(0, 1.5s) → Destroy"]
+                Q -- "No" --> I["Instantiate DialogueMesh\nInterpolate {player_name} + Size Collider"]
+                F --> I
+                I --> G["Player Gaze (Select)\nTween _GlowPower → 0.1"]
+                G --> E["Interact (E / A)\nDim Mesh + Disable Collider"]
+                E --> N{"Next Line Exists?"}
+                N -- "Yes" --> D
+                N -- "No &amp; Has Answers" --> A["CreateDialogueAnswers()\nSpawn Spatial Choices"]
+                N -- "No &amp; Leaf" --> END["Invoke dialogueEnded(name)\nTrigger Scene &amp; Shader Hooks"]
+                A --> S
+          </pre>
+          <p class="diagram-caption">Runtime lifecycle of a spatial <code>DialogueMesh</code> inside the <code>DialogueManager</code>.</p>
+        </div>
+
+        <h3>Spatial Placement, Rolling Queue &amp; Dynamic Colliders</h3>
+        <p>
+          Each spawned <code>DialogueMesh</code> implements <code>IInteractable</code>, billboards toward the player camera and dynamically resizes its trigger <code>CapsuleCollider</code> height to match <code>textReference.preferredWidth</code> so raycast targeting always aligns tightly with the actual rendered sentence length.
+        </p>
+        <p>
+          To keep the Void readable without cluttering the screen, a <code>Queue&lt;DialogueMesh&gt;</code> caps live dialogue lines at three: once a fourth line spawns, the oldest line fades out via DOTween before destroying itself:
+        </p>
+
+        <div class="code-block">
+          <div class="code-label">DialogueManager.cs</div>
+          <pre><code><span class="syntax-comment">// Resolve either camera-relative or fixed world-space placement</span>
+Vector3 linePosition = dialogueLine.positionRelativeToPlayer
+    ? playerJointReference.transform.position + Camera.main.transform.rotation * dialogueLine.getPosition()
+    : dialogueLine.getPosition();
+
+<span class="syntax-comment">// Keep at most 3 dialogue meshes alive in the rolling queue</span>
+<span class="syntax-keyword">if</span> (dialogueMeshes.Count &gt; <span class="syntax-number">2</span>)
+{
+    DialogueMesh oldest = dialogueMeshes.Dequeue();
+    oldest.textReference.<span class="syntax-function">DOFade</span>(<span class="syntax-number">0f</span>, <span class="syntax-number">1.5f</span>)
+        .<span class="syntax-function">OnComplete</span>(() =&gt; <span class="syntax-function">Destroy</span>(oldest.gameObject));
+}
+
+<span class="syntax-keyword">var</span> mesh = <span class="syntax-function">Instantiate</span>(
+    dialogueMeshPrefab,
+    linePosition,
+    Quaternion.<span class="syntax-function">LookRotation</span>(linePosition - playerJointReference.transform.position)
+);
+
+<span class="syntax-comment">// Substitute tokens like {player_name} and fit the raycast collider to text width</span>
+mesh.textReference.text = <span class="syntax-function">FormatString</span>(dialogueLine.getText());
+mesh.collider.height = mesh.textReference.preferredWidth;</code></pre>
+        </div>
+
+        <p>
+          When the player's center crosshair hits a line, its unique TextMeshPro material instance tweens <code>_GlowPower</code> from <code>0.0</code> to <code>0.1</code> using the line's HDR <code>_GlowColor</code>. On interaction, the text dims to gray and disables its collider so it lingers momentarily in space as a memory rather than vanishing abruptly.
+        </p>
+
+        <!-- 3. SCREEN-SPACE PORTAL SHADER -->
+        <h2 id="portal-shader">Screen-Space Portals</h2>
+        <p>
+          Moving between the dark Void and the sunlit House relies on a classic non-Euclidean portal trick split between a mirrored camera script (<code>PortalCamera.cs</code>), a dot-product plane-crossing teleporter (<code>PortalTeleporter.cs</code>), and a custom HLSL shader (<code>ScreenCutoutShader.shader</code>).
+        </p>
+        <p>Inspired by <a href="https://www.youtube.com/watch?v=cuQao3hEKfs&pp=ygUQcG9ydGFscyBpbiB1bml0eQ%3D%3D">Brackeys' tutorial on screen-space portals<a>, this implementation takes a step forward letting the two portals face any possible direction.</p>
+
+        <div class="diagram-frame">
+          <svg class="post-diagram" viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Screen-space portal rendering pipeline">
+            <rect x="16" y="45" width="160" height="96" rx="10" fill="var(--diagram-panel)" stroke="var(--diagram-border)" stroke-width="1.5"/>
+            <text x="96" y="84" text-anchor="middle" fill="#eeeeee" font-weight="600">1. Mirror Camera</text>
+            <text x="96" y="106" text-anchor="middle" fill="var(--diagram-muted)" font-size="12">Matches player FOV</text>
+            <text x="96" y="124" text-anchor="middle" fill="var(--diagram-muted)" font-size="12">&amp; relative offset</text>
+
+            <line x1="176" y1="93" x2="232" y2="93" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <polygon points="232,88 242,93 232,98" fill="var(--diagram-line)"/>
+
+            <rect x="242" y="45" width="160" height="96" rx="10" fill="var(--diagram-panel)" stroke="var(--diagram-border)" stroke-width="1.5"/>
+            <text x="322" y="84" text-anchor="middle" fill="#eeeeee" font-weight="600">2. RenderTexture</text>
+            <text x="322" y="106" text-anchor="middle" fill="var(--diagram-muted)" font-size="12">Screen-sized 24-bit</text>
+            <text x="322" y="124" text-anchor="middle" fill="var(--diagram-muted)" font-size="12">depth target</text>
+
+            <line x1="402" y1="93" x2="458" y2="93" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <polygon points="458,88 468,93 458,98" fill="var(--diagram-line)"/>
+
+            <rect x="468" y="45" width="156" height="96" rx="10" fill="var(--diagram-panel)" stroke="var(--diagram-border)" stroke-width="1.5"/>
+            <text x="546" y="84" text-anchor="middle" fill="#eeeeee" font-weight="600">3. ScreenCutout</text>
+            <text x="546" y="106" text-anchor="middle" fill="var(--diagram-muted)" font-size="12">UV = screenPos.xy</text>
+            <text x="546" y="124" text-anchor="middle" fill="var(--diagram-muted)" font-size="12">/ screenPos.w</text>
+          </svg>
+          <p class="diagram-caption">Screen-space projection pipeline for seamless non-Euclidean portals.</p>
+        </div>
+
+        <p>
+          Instead of mapping the portal quad's mesh UVs (which would skew horribly as the player walks around the archway), the vertex shader computes clip-space screen coordinates with <code>ComputeScreenPos</code> and the fragment shader performs the perspective divide before sampling <code>_MainTex</code>:
+        </p>
+
+        <div class="code-block">
+          <div class="code-label">ScreenCutoutShader.shader</div>
+          <pre><code><span class="syntax-keyword">v2f</span> <span class="syntax-function">vert</span> (<span class="syntax-keyword">appdata</span> v)
+{
+    <span class="syntax-keyword">v2f</span> o;
+    o.vertex = <span class="syntax-function">UnityObjectToClipPos</span>(v.vertex);
+    o.screenPos = <span class="syntax-function">ComputeScreenPos</span>(o.vertex);
+    <span class="syntax-keyword">return</span> o;
+}
+
+<span class="syntax-keyword">fixed4</span> <span class="syntax-function">frag</span> (<span class="syntax-keyword">v2f</span> i) : <span class="syntax-constant">SV_Target</span>
+{
+    <span class="syntax-comment">// Perspective divide maps fragment position directly to viewport UV [0..1]</span>
+    i.screenPos /= i.screenPos.w;
+    <span class="syntax-keyword">fixed4</span> col = <span class="syntax-function">tex2D</span>(_MainTex, <span class="syntax-keyword">float2</span>(i.screenPos.x, i.screenPos.y));
+    <span class="syntax-keyword">return</span> col;
+}</code></pre>
+        </div>
+
+        <!-- 4. VORONOI FLOOR CAUSTICS -->
+        <h2 id="caustics-shader">Voronoi Floor Caustics</h2>
+        <p>
+          Because the Void has no walls or skybox landmarks, the infinite ground plane needed subtle motion and emotional responsiveness. I built <code>floorCaustics.shadergraph</code> as a custom URP Lit ShaderGraph that drifts procedural Voronoi cells across world UVs and feeds the shaped ridges into both <code>BaseColor</code> and <code>Emission</code>:
+        </p>
+
+        <div class="diagram-frame">
+          <svg class="post-diagram" viewBox="0 0 640 165" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Voronoi caustics ShaderGraph node flow">
+            <rect x="10" y="45" width="110" height="70" rx="8" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+            <text x="65" y="76" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">Time</text>
+            <text x="65" y="96" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">* _Slowness</text>
+
+            <line x1="120" y1="80" x2="146" y2="80" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <polygon points="146,76 154,80 146,84" fill="var(--diagram-line)"/>
+
+            <rect x="154" y="45" width="124" height="70" rx="8" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+            <text x="216" y="76" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">Tiling &amp; Offset</text>
+            <text x="216" y="96" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">Animated UV</text>
+
+            <line x1="278" y1="80" x2="304" y2="80" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <polygon points="304,76 312,80 304,84" fill="var(--diagram-line)"/>
+
+            <rect x="312" y="45" width="126" height="70" rx="8" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+            <text x="375" y="76" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">Voronoi → Pow</text>
+            <text x="375" y="96" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">_CellSubdivision</text>
+
+            <line x1="438" y1="80" x2="464" y2="80" stroke="var(--diagram-line)" stroke-width="1.5"/>
+            <polygon points="464,76 472,80 464,84" fill="var(--diagram-line)"/>
+
+            <rect x="472" y="45" width="158" height="70" rx="8" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+            <text x="551" y="76" text-anchor="middle" fill="#eeeeee" font-size="13" font-weight="600">Lerp Colors</text>
+            <text x="551" y="96" text-anchor="middle" fill="var(--diagram-muted)" font-size="11">BaseColor + Emission</text>
+          </svg>
+          <p class="diagram-caption">Simplified node graph of <code>floorCaustics.shadergraph</code>.</p>
+        </div>
+
+        <p>
+          Exposing <code>_BaseColor</code> and <code>_CausticsColor</code> as material properties lets <code>VoidScene.cs</code> choreograph mood shifts directly from narrative callbacks using <code>material.DOColor(...)</code> over 3.5–7 seconds: starting in total black, blooming into stark white upon awakening, flushing crimson red during the climax and DNA sequence, and fading back to darkness.
+        </p>
+
+        <!-- 5. 1,000-CODON DNA CLOUD -->
+        <h2 id="dna-cloud">1,000-Codon DNA Cloud</h2>
+        <p>
+          One of the visual centerpieces of <em>Domande?</em> is the procedural cloud of 1,000 orbiting DNA codons (<code>Triplet.prefab</code>) that surrounds the player in the Void before imploding into a rising 3D double helix (<code>DNAHelix.cs</code>).
+        </p>
+
+        <figure class="post-screenshot">
+          <img src="../assets/domande/domande_dna_cloud.png" alt="1,000 orbiting 3D DNA codon triplets surrounding the player">
+          <figcaption>In-engine capture of the 1,000 <code>Triplet</code> objects orbiting the origin with per-channel color jitter.</figcaption>
+        </figure>
+
+        <h3>Why Area-Uniform Annular Sampling Matters</h3>
+        <p>
+          If you spawn objects inside a ring between radius <code>rMin = 5</code> and <code>rMax = 20</code> using a naive linear <code>Random.Range(rMin, rMax)</code>, particles bunch tightly near the inner edge because circumference grows linearly with radius (<code>2πr</code>). To achieve an even spatial density across the entire annulus, the radius must be sampled via the square root of a uniform range between <code>rMin²</code> and <code>rMax²</code>:
+        </p>
+
+        <div class="diagram-frame">
+          <svg class="post-diagram" viewBox="0 0 600 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comparison between naive linear radius sampling and area-uniform square root sampling">
+            <!-- Left: Naive Linear -->
+            <rect x="20" y="15" width="260" height="190" rx="10" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+            <circle cx="150" cy="100" r="68" fill="none" stroke="#383838" stroke-dasharray="4 4"/>
+            <circle cx="150" cy="100" r="22" fill="none" stroke="#454545"/>
+            <!-- Clustered near inner ring -->
+            <g fill="var(--diagram-line)">
+              <circle cx="150" cy="74" r="2.2"/><circle cx="174" cy="92" r="2.2"/><circle cx="168" cy="118" r="2.2"/>
+              <circle cx="132" cy="116" r="2.2"/><circle cx="124" cy="96" r="2.2"/><circle cx="138" cy="78" r="2.2"/>
+              <circle cx="164" cy="80" r="2.2"/><circle cx="176" cy="108" r="2.2"/><circle cx="150" cy="127" r="2.2"/>
+              <circle cx="122" cy="108" r="2.2"/><circle cx="130" cy="84" r="2.2"/><circle cx="156" cy="72" r="2.2"/>
+              <circle cx="188" cy="86" r="2.2"/><circle cx="114" cy="118" r="2.2"/><circle cx="170" cy="144" r="2.2"/>
+              <circle cx="118" cy="64" r="2.2"/><circle cx="206" cy="112" r="2.2"/>
+            </g>
+            <text x="150" y="190" text-anchor="middle" fill="var(--diagram-muted)" font-size="12">Naive: r = rand(rMin, rMax)</text>
+
+            <!-- Right: Area-Uniform Sqrt -->
+            <rect x="320" y="15" width="260" height="190" rx="10" fill="var(--diagram-panel)" stroke="var(--diagram-border)"/>
+            <circle cx="450" cy="100" r="68" fill="none" stroke="#383838" stroke-dasharray="4 4"/>
+            <circle cx="450" cy="100" r="22" fill="none" stroke="#454545"/>
+            <!-- Evenly distributed across annulus -->
+            <g fill="var(--diagram-line)">
+              <circle cx="450" cy="72" r="2.2"/><circle cx="478" cy="96" r="2.2"/><circle cx="426" cy="114" r="2.2"/>
+              <circle cx="445" cy="136" r="2.2"/><circle cx="496" cy="78" r="2.2"/><circle cx="404" cy="84" r="2.2"/>
+              <circle cx="472" cy="48" r="2.2"/><circle cx="418" cy="52" r="2.2"/><circle cx="508" cy="114" r="2.2"/>
+              <circle cx="394" cy="118" r="2.2"/><circle cx="484" cy="148" r="2.2"/><circle cx="416" cy="150" r="2.2"/>
+              <circle cx="452" cy="38" r="2.2"/><circle cx="454" cy="162" r="2.2"/><circle cx="512" cy="96" r="2.2"/>
+              <circle cx="388" cy="96" r="2.2"/><circle cx="490" cy="62" r="2.2"/>
+            </g>
+            <text x="450" y="190" text-anchor="middle" fill="#eeeeee" font-size="12">Uniform: r = sqrt(rand(rMin², rMax²))</text>
+          </svg>
+          <p class="diagram-caption">Area-uniform annular distribution prevents inner-ring clumping around the player camera.</p>
+        </div>
+
+        <p>
+          Spawning 1,000 simultaneous DOTween animations also exceeded DOTween's default active tween cap (200), so <code>MakeDNAAppear()</code> explicitly raises the pool capacity via <code>DOTween.SetTweensCapacity(1024, 50)</code> before instantiating the cloud:
+        </p>
+
+        <div class="code-block">
+          <div class="code-label">VoidScene.cs &amp; Triplet.cs</div>
+          <pre><code><span class="syntax-comment">// Raise DOTween pool so all 1,000 codons can fade and collapse smoothly</span>
+DOTween.<span class="syntax-function">SetTweensCapacity</span>(<span class="syntax-number">1024</span>, <span class="syntax-number">50</span>);
+
+<span class="syntax-keyword">for</span> (<span class="syntax-keyword">int</span> i = <span class="syntax-number">0</span>; i &lt; <span class="syntax-number">1000</span>; i++)
+{
+    <span class="syntax-keyword">float</span> angle = Random.<span class="syntax-function">Range</span>(<span class="syntax-number">0f</span>, Mathf.PI * <span class="syntax-number">2f</span>);
+    <span class="syntax-keyword">float</span> r = Mathf.<span class="syntax-function">Sqrt</span>(Random.<span class="syntax-function">Range</span>(rMin * rMin, rMax * rMax));
+    <span class="syntax-keyword">float</span> y = Random.<span class="syntax-function">Range</span>(<span class="syntax-number">1f</span>, <span class="syntax-number">15f</span>);
+
+    Vector3 pos = <span class="syntax-keyword">new</span> <span class="syntax-function">Vector3</span>(Mathf.<span class="syntax-function">Cos</span>(angle) * r, y, Mathf.<span class="syntax-function">Sin</span>(angle) * r);
+    <span class="syntax-keyword">var</span> triplet = <span class="syntax-function">Instantiate</span>(tripletPrefab, pos, Quaternion.identity);
+    triplets.<span class="syntax-function">Add</span>(triplet);
+}
+
+<span class="syntax-comment">// During MakeHelixAppear(), collapse all 1,000 triplets inward over 7 seconds</span>
+<span class="syntax-keyword">foreach</span> (<span class="syntax-keyword">var</span> t <span class="syntax-keyword">in</span> triplets)
+{
+    t.transform.<span class="syntax-function">DOMove</span>(Vector3.zero, <span class="syntax-number">7f</span>);
+    t.transform.<span class="syntax-function">DOScale</span>(<span class="syntax-number">0f</span>, <span class="syntax-number">7f</span>);
+    t.textReference.<span class="syntax-function">DOFade</span>(<span class="syntax-number">0f</span>, <span class="syntax-number">7f</span>);
+}</code></pre>
+        </div>
+
+        <!-- 6. INTERACTIVE PARTICLE CUES -->
+        <h2 id="particle-cues">Interactive Particle Cues</h2>
+        <p>
+          Without objective markers or mini-maps, subtle particle objects do the heavy lifting of guiding player curiosity across scenes:
+        </p>
+
+        <div class="split-grid" style="--col-left: 58%; --col-right: 36%;">
+          <div class="split-col">
+            <ul>
+              <li><strong>Text &amp; Ambient Sparks:</strong> Custom URP materials subtly mark interactive narrative anchors.</li>
+              <li><strong>Candle Ring (<code>Candle.cs</code>):</strong> Lighting each of the 9 candles ignites its flame <code>ParticleSystem</code> while cross-fading two point lights via <code>DOIntensity</code>.</li>
+              <li><strong>Seed, Book &amp; Bonsai:</strong> Rotating particle pivots draw the eye to key quest items and shut down cleanly once interacted with, while the grown Bonsai transitions into physics-driven falling leaves.</li>
+            </ul>
+          </div>
+          <div class="split-col">
+            <figure class="post-screenshot">
+              <img src="../assets/domande/domande_bonsai.png" alt="Bonsai with physics-detached leaves inside the House">
+              <figcaption>Physics-detached bonsai leaves during Tree Dialogue 1.</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <!-- 7. LESSONS LEARNED -->
+        <h2 id="takeaways">Lessons Learned</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>System</th>
+                <th>Key Engineering Takeaway</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>DialogueManager</code></td>
+                <td>Data-driven <code>ScriptableObject</code> nodes let writing and event hooks evolve rapidly without touching gameplay scripts.</td>
+              </tr>
+              <tr>
+                <td><code>ScreenCutoutShader</code></td>
+                <td>A 20-line screen-space UV shader paired with camera mirroring solves non-Euclidean portals cleanly with minimal URP overhead.</td>
+              </tr>
+              <tr>
+                <td><code>1,000 Triplets</code></td>
+                <td>Always budget tween pools explicitly (<code>DOTween.SetTweensCapacity</code>) and use area-uniform sampling for cylindrical/annular VFX.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="doc-note">
+          <strong>Try the finished build:</strong> Play <em>Domande?</em> for free on
+          <a href="https://nicklaj.itch.io/domande" target="_blank" rel="noopener">itch.io</a>,
+          explore the full Unity 6 source on
+          <a href="https://github.com/xNicklaj/Poli-VR24-Gruppo-2" target="_blank" rel="noopener">GitHub</a>,
+          or view the <a href="../projects/domande.html">Project Overview page</a>.
+        </p>
+
+        <div class="post-end">
+          <a class="journal-link" href="../journal.html">← Back to all journals</a>
+        </div>
+
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <p class="footer-text">© 2026 Dario Romano</p>
+  </footer>
+
+  <!-- Mermaid.js CDN for rendering <pre class="mermaid"> graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <!-- Shared Portfolio Script -->
+  <script src="../script.js"></script>
+</body>
+</html>
